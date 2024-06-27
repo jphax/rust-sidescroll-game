@@ -182,7 +182,9 @@ async fn main() {
                 position[1] += speed[1];
             }
         } else {
-            speed[1] = -speed[1] / 2.0
+            speed[1] = 0.0;
+            position[1] -= 1.5 * top_speed;
+
         }
 
         if collide.left > 1.5 * top_speed {
@@ -192,7 +194,8 @@ async fn main() {
                 position[1] += speed[1];
             }
         } else {
-            speed[1] = -speed[1] / 2.0
+            speed[1] = 0.0;
+            position[1] -= 1.5 * top_speed;
         }
        
         apply_friction(&mut speed, air_friction, friction, is_on_floor);
