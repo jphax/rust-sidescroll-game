@@ -43,9 +43,9 @@ fn detect_collision(position: &Vec<f32>, cam_x: &f32, floor: [(f32, f32); 5]) ->
             if i > 0 {
                 if let Some(prev) = floor.get(i-1) {
                     if prev.1 > screen_height() - position[0]  {
-                        left = (x + piece.0) - (position[1] + cam_x);
+                        left = (position[1] + cam_x) - x;
                     } else {
-                        left = 100.0;
+                        left = 30.0;
                     }
                 } 
             } else {
@@ -55,7 +55,7 @@ fn detect_collision(position: &Vec<f32>, cam_x: &f32, floor: [(f32, f32); 5]) ->
                 if next.1 > screen_height() - position[0] {
                     right = x + piece.0 - (position[1] + cam_x);
                 } else {
-                    right = 100.0;
+                    right = 30.0;
                 }
             } else {
                 right = screen_width() - position[1];
@@ -81,7 +81,6 @@ fn apply_friction(acceleration: &mut Vec<f32>, air_friction: f32, friction: f32,
             if acceleration[1] < 0.0 {
                 acceleration[1] = 0.0;
             }
-            
         } else {
             acceleration[1] -= air_friction;
             if acceleration[1] < 0.0 {
@@ -95,7 +94,6 @@ fn apply_friction(acceleration: &mut Vec<f32>, air_friction: f32, friction: f32,
             if acceleration[1] > 0.0 {
                 acceleration[1] = 0.0;
             }
-            
         } else {
             acceleration[1] += air_friction;
             if acceleration[1] > 0.0 {
@@ -105,12 +103,44 @@ fn apply_friction(acceleration: &mut Vec<f32>, air_friction: f32, friction: f32,
     }
 }
 
+fn movement(collide: &CollisionInfo, position: &mut Vec<f32>, speed: &mut Vec<f32>, cam_x: &mut f32, top_speed: f32) {
+    if collide.right > 1.5 * top_speed && speed[1] > 0.0 {
+            if position[1] > screen_width() * 0.7 {
+                *cam_x += speed[1].min(collide.right);
+            } else {
+                position[1] += speed[1].min(collide.right);
+            }
+    } else {
+        // speed[1] = 0.0;
+        // if position[1] > screen_width() * 0.7 {
+        //     *cam_x -= 1.5 * speed[1];
+        // } else {
+        //     position[1] -= 1.5 * speed[1];
+        // }
+    }
+
+    if collide.left > 1.5 * top_speed && speed[1] < 0.0 {
+        if position[1] < screen_width() * 0.3 && *cam_x > 0.1 {
+            *cam_x += speed[1].max(-collide.left);
+        } else {
+            position[1] += speed[1].max(-collide.left);
+        }
+    } else {
+    //     speed[1] = 0.0;
+    //     if position[1] < screen_width() * 0.3 && *cam_x > 0.1 {
+    //         *cam_x -= 1.5 * speed[1];
+    //     } else {
+    //         position[1] -= 1.5 * speed[1];
+    //     }
+    }
+}
+
 #[macroquad::main("Sidescroll")]
 async fn main() {
     let floor: [(f32, f32); 5] = [
         (700.0, 30.0),
-        (1300.0, 100.0),
-        (300.0, 80.0),
+        (1300.0, 80.0),
+        (2000.0, 50.0),
         (1600.0, 15.0),
         (1000.0, 40.0),
     ];
@@ -130,12 +160,12 @@ async fn main() {
         clear_background(BLACK);
 
         // keys
-        if is_key_down(KeyCode::Right) && is_on_floor {
-           speed[1] += 2.05; 
+        if is_key_down(KeyCode::Right) {
+           speed[1] += 2.0; 
         }
     
-        if is_key_down(KeyCode::Left) && is_on_floor {
-           speed[1] -= 2.05; 
+        if is_key_down(KeyCode::Left) {
+           speed[1] -= 2.0; 
         }
 
         if is_key_pressed(KeyCode::Space) && is_on_floor {
@@ -144,7 +174,7 @@ async fn main() {
 
         if is_key_pressed(KeyCode::R) {
             friction = 1.0;
-            air_friction = 1.0;
+            air_friction = 0.5;
             top_speed = 12.0;
             gravity = 1.01;
             speed = vec!(0.0, 0.0);
@@ -157,11 +187,9 @@ async fn main() {
         // jump
         position[0] += speed[0];
          
-        //fix stuck in ground
+        //fix stuck in ground // TODO: make it stop before going in ground
         is_on_floor = collide.down <= 0.6;
         if collide.down < -0.5 {
-            // speed[0] = 0.5;
-        // } else if collide.down < 0.0 {
             speed[0] = 0.0;
             position[0] += collide.down;
         }
@@ -175,28 +203,7 @@ async fn main() {
         if speed[1] >= top_speed {
             speed[1] = top_speed;
         }
-        if collide.right > 1.5 * top_speed {
-            if position[1] > screen_width() * 0.7 {
-                cam_x += speed[1];
-            } else {
-                position[1] += speed[1];
-            }
-        } else {
-            speed[1] = 0.0;
-            position[1] -= 1.5 * top_speed;
-
-        }
-
-        if collide.left > 1.5 * top_speed {
-            if position[1] < screen_width() * 0.3 && cam_x > 0.1 {
-                cam_x += speed[1];
-            } else {
-                position[1] += speed[1];
-            }
-        } else {
-            speed[1] = 0.0;
-            position[1] -= 1.5 * top_speed;
-        }
+        movement(&collide, &mut position, &mut speed, &mut cam_x, top_speed);
        
         apply_friction(&mut speed, air_friction, friction, is_on_floor);
 
