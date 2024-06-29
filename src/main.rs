@@ -1,7 +1,7 @@
-use macroquad::{prelude::*, time};
+use macroquad::{prelude::*, time, ui::root_ui};
 
 
-fn draw_floor(floor: &[(f32, f32); 5], cam_x: f32) {
+fn draw_floor(floor: &[(f32, f32); 7], cam_x: f32) {
     let mut prev_end = 0.0;
     let mut prev_height = 0.0;
     for piece in floor {
@@ -11,6 +11,7 @@ fn draw_floor(floor: &[(f32, f32); 5], cam_x: f32) {
         prev_height += piece.1;
         draw_line(x1, screen_height() - piece.1, x2, screen_height() - piece.1, 5.0, BLUE);
         draw_line(x1, screen_height() + prev_height, x1, screen_height() - piece.1, 5.0, BLUE);
+        draw_line(x2, screen_height() + prev_height, x2, screen_height() - piece.1, 5.0, BLUE);
     }
 }
 
@@ -31,7 +32,7 @@ impl CollisionInfo {
     }
 }
 
-fn detect_collision(position: &Vec<f32>, cam_x: &f32, floor: [(f32, f32); 5]) -> CollisionInfo {
+fn detect_collision(position: &Vec<f32>, cam_x: &f32, floor: [(f32, f32); 7]) -> CollisionInfo {
     let mut x = 0.0;
     let mut left = 0.0;
     let mut right = 0.0;
@@ -74,30 +75,30 @@ fn detect_collision(position: &Vec<f32>, cam_x: &f32, floor: [(f32, f32); 5]) ->
     return CollisionInfo::new((0.0, 0.0, 0.0));
 }
 
-fn apply_friction(acceleration: &mut Vec<f32>, air_friction: f32, friction: f32, is_on_floor: bool) {
-    if acceleration[1] > 0.0 {
+fn apply_friction(speed: &mut Vec<f32>, air_friction: f32, friction: f32, is_on_floor: bool) {
+    if speed[1] > 0.0 {
         if is_on_floor {
-            acceleration[1] -= friction;
-            if acceleration[1] < 0.0 {
-                acceleration[1] = 0.0;
+            speed[1] -= friction;
+            if speed[1] < 0.0 {
+                speed[1] = 0.0;
             }
         } else {
-            acceleration[1] -= air_friction;
-            if acceleration[1] < 0.0 {
-                acceleration[1] = 0.0;
+            speed[1] -= air_friction;
+            if speed[1] < 0.0 {
+                speed[1] = 0.0;
             }
         }
     }
-    if acceleration[1] < 0.0 {
+    if speed[1] < 0.0 {
         if is_on_floor {
-            acceleration[1] += friction;
-            if acceleration[1] > 0.0 {
-                acceleration[1] = 0.0;
+            speed[1] += friction;
+            if speed[1] > 0.0 {
+                speed[1] = 0.0;
             }
         } else {
-            acceleration[1] += air_friction;
-            if acceleration[1] > 0.0 {
-                acceleration[1] = 0.0;
+            speed[1] += air_friction;
+            if speed[1] > 0.0 {
+                speed[1] = 0.0;
             }
         }
     }
@@ -110,39 +111,28 @@ fn movement(collide: &CollisionInfo, position: &mut Vec<f32>, speed: &mut Vec<f3
             } else {
                 position[1] += speed[1].min(collide.right);
             }
-    } else {
-        // speed[1] = 0.0;
-        // if position[1] > screen_width() * 0.7 {
-        //     *cam_x -= 1.5 * speed[1];
-        // } else {
-        //     position[1] -= 1.5 * speed[1];
-        // }
-    }
+    } 
 
     if collide.left > 1.5 * top_speed && speed[1] < 0.0 {
         if position[1] < screen_width() * 0.3 && *cam_x > 0.1 {
             *cam_x += speed[1].max(-collide.left);
+
         } else {
             position[1] += speed[1].max(-collide.left);
         }
-    } else {
-    //     speed[1] = 0.0;
-    //     if position[1] < screen_width() * 0.3 && *cam_x > 0.1 {
-    //         *cam_x -= 1.5 * speed[1];
-    //     } else {
-    //         position[1] -= 1.5 * speed[1];
-    //     }
-    }
+    } 
 }
 
 #[macroquad::main("Sidescroll")]
 async fn main() {
-    let floor: [(f32, f32); 5] = [
+    let floor: [(f32, f32); 7] = [
+        (200.0, 300.0),
         (700.0, 30.0),
         (1300.0, 80.0),
         (2000.0, 50.0),
         (1600.0, 15.0),
         (1000.0, 40.0),
+        (200.0, 300.0),
     ];
    
     let mut friction = 1.0;
@@ -202,6 +192,9 @@ async fn main() {
         // movement
         if speed[1] >= top_speed {
             speed[1] = top_speed;
+        }
+        if speed[1] <= -top_speed {
+            speed[1] = -top_speed;
         }
         movement(&collide, &mut position, &mut speed, &mut cam_x, top_speed);
        
