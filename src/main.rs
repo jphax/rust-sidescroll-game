@@ -1,6 +1,5 @@
 use macroquad::{prelude::*, time};
 
-
 fn draw_floor(floor: &[(f32, f32); 7], cam_x: f32) {
     let mut prev_end = 0.0;
     let mut prev_height = 0.0;
@@ -9,9 +8,30 @@ fn draw_floor(floor: &[(f32, f32); 7], cam_x: f32) {
         let x2 = prev_end - cam_x + piece.0;
         prev_end += piece.0;
         prev_height += piece.1;
-        draw_line(x1, screen_height() - piece.1, x2, screen_height() - piece.1, 5.0, BLUE);
-        draw_line(x1, screen_height() + prev_height, x1, screen_height() - piece.1, 5.0, BLUE);
-        draw_line(x2, screen_height() + prev_height, x2, screen_height() - piece.1, 5.0, BLUE);
+        draw_line(
+            x1,
+            screen_height() - piece.1,
+            x2,
+            screen_height() - piece.1,
+            5.0,
+            BLUE,
+        );
+        draw_line(
+            x1,
+            screen_height() + prev_height,
+            x1,
+            screen_height() - piece.1,
+            5.0,
+            BLUE,
+        );
+        draw_line(
+            x2,
+            screen_height() + prev_height,
+            x2,
+            screen_height() - piece.1,
+            5.0,
+            BLUE,
+        );
     }
 }
 
@@ -23,95 +43,136 @@ struct CollisionInfo {
 }
 
 impl CollisionInfo {
-    fn new (data: (f32, f32, f32)) -> CollisionInfo {
+    fn new(data: (f32, f32, f32)) -> CollisionInfo {
         return CollisionInfo {
             down: data.0,
             right: data.1,
             left: data.2,
-        }
+        };
     }
 }
 
 struct Enemy {
-    position: Vec<f32>,
-    health: i32,
+    position: Vec2,
+    health: f32,
+    max_health: f32,
     name: String,
+}
+
+impl Collidable for Enemy {
+    fn position(&self) -> Vec2 {
+        self.position
+    }
 }
 
 impl Enemy {
     fn draw(&self, cam_x: f32) {
-        draw_line(self.position[1] -cam_x, self.position[0], self.position[1]-cam_x, self.position[0]-30.0, 10.0, GREEN);
+        if self.health > 0.0 {
+            draw_line( self.position.x - cam_x, self.position.y, self.position.x - cam_x, self.position.y - self.max_health * 5.0, 10.0, RED,);
+            draw_line( self.position.x - cam_x, self.position.y, self.position.x - cam_x, self.position.y - self.health * 5.0, 10.0, GREEN,);
+        } else {
+            draw_line(
+                self.position.x - cam_x,
+                self.position.y,
+                self.position.x - cam_x - 30.0,
+                self.position.y - 7.0,
+                10.0,
+                RED,
+            );
+        }
     }
-    fn create(position: Vec<f32>, health: i32, name: String) -> Enemy {
+    fn create(position: Vec2, health: f32, name: String) -> Enemy {
         Enemy {
             name,
             health,
+            max_health: health,
             position,
         }
     }
 }
 
 struct Bullet {
-    position: Vec<f32>,
-    damage: i32,
+    position: Vec2,
+    damage: f32,
+    facing_right: bool,
 }
 
 impl Bullet {
-    fn create(position: Vec<f32>, damage: i32) -> Bullet {
+    fn create(position: Vec2, damage: f32, facing_right: bool) -> Bullet {
         Bullet {
             position,
             damage,
+            facing_right,
         }
     }
     fn advance(&mut self, step: f32) {
-        self.position[1] += step;
+        match self.facing_right {
+            true => self.position.x += step,
+            false => self.position.x -= step,
+        }
     }
 }
 
-fn detect_collision(position: &Vec<f32>, cam_x: &f32, floor: [(f32, f32); 7]) -> CollisionInfo {
+trait Collidable {
+    fn position(&self) -> Vec2 ;
+
+    fn detect_collision(&self, other: impl Collidable) -> Vec2 {
+        let dy = self.position().y - other.position().y;
+        let dx = self.position().x - other.position().x;
+        Vec2::new(dx.abs(), dy.abs())
+    }
+}
+
+
+fn detect_collision(position_a: Vec2, position_b: Vec2) -> Vec2 {
+    let dy = position_a.y - position_b.y;
+    let dx = position_a.x - position_b.x;
+    Vec2::new(dx.abs(), dy.abs())
+}
+
+fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> CollisionInfo {
     let mut x = 0.0;
     let mut left = 0.0;
     let mut right = 0.0;
 
     for (i, piece) in floor.iter().enumerate() {
         // is in this floor area
-        if position[1] + cam_x >= x && position[1] + cam_x < x + piece.0 {
+        if position.x + cam_x >= x && position.x + cam_x < x + piece.0 {
             draw_text(&x.to_string(), 20.0, 60.0, 20.0, DARKGRAY);
             if i > 0 {
-                if let Some(prev) = floor.get(i-1) {
-                    if prev.1 > screen_height() - position[0]  {
-                        left = (position[1] + cam_x) - x;
+                if let Some(prev) = floor.get(i - 1) {
+                    if prev.1 > screen_height() - position.y {
+                        left = (position.x + cam_x) - x;
                     } else {
                         left = 30.0;
                     }
-                } 
+                }
             } else {
-                left = position[1];
+                left = position.x;
             }
-            if let Some(next) = floor.get(i+1) {
-                if next.1 > screen_height() - position[0] {
-                    right = x + piece.0 - (position[1] + cam_x);
+            if let Some(next) = floor.get(i + 1) {
+                if next.1 > screen_height() - position.y {
+                    right = x + piece.0 - (position.x + cam_x);
                 } else {
                     right = 30.0;
                 }
             } else {
-                right = screen_width() - position[1];
+                right = screen_width() - position.x;
             }
             let data = CollisionInfo {
-                down: (screen_height() - piece.1) - position[0],
+                down: (screen_height() - piece.1) - position.y,
                 right,
                 left,
             };
 
             return data;
-
-        } 
+        }
         x += piece.0;
     }
     return CollisionInfo::new((0.0, 0.0, 0.0));
 }
 
-fn apply_friction(speed: &mut Vec<f32>, air_friction: f32, friction: f32, is_on_floor: bool) {
+fn apply_friction(speed: &mut Vec2, air_friction: f32, friction: f32, is_on_floor: bool) {
     if speed[1] > 0.0 {
         if is_on_floor {
             speed[1] -= friction;
@@ -140,23 +201,28 @@ fn apply_friction(speed: &mut Vec<f32>, air_friction: f32, friction: f32, is_on_
     }
 }
 
-fn movement(collide: &CollisionInfo, position: &mut Vec<f32>, speed: &mut Vec<f32>, cam_x: &mut f32, top_speed: f32) {
+fn movement(
+    collide: &CollisionInfo,
+    position: &mut Vec2,
+    speed: &mut Vec2,
+    cam_x: &mut f32,
+    top_speed: f32,
+) {
     if collide.right > 1.5 * top_speed && speed[1] > 0.0 {
-            if position[1] > screen_width() * 0.7 {
-                *cam_x += speed[1].min(collide.right);
-            } else {
-                position[1] += speed[1].min(collide.right);
-            }
-    } 
+        if position.x > screen_width() * 0.7 {
+            *cam_x += speed[1].min(collide.right);
+        } else {
+            position.x += speed[1].min(collide.right);
+        }
+    }
 
     if collide.left > 1.5 * top_speed && speed[1] < 0.0 {
-        if position[1] < screen_width() * 0.3 && *cam_x > 0.1 {
+        if position.x < screen_width() * 0.3 && *cam_x > 0.1 {
             *cam_x += speed[1].max(-collide.left);
-
         } else {
-            position[1] += speed[1].max(-collide.left);
+            position.x += speed[1].max(-collide.left);
         }
-    } 
+    }
 }
 
 #[macroquad::main("Sidescroll")]
@@ -170,40 +236,54 @@ async fn main() {
         (1000.0, 700.0),
         (200.0, 300.0),
     ];
-   
+
     let mut friction = 1.0;
     let mut air_friction = 2.0;
     let mut top_speed = 12.0;
     let mut gravity = 1.01;
-    let mut speed = vec!(0.0, 0.0);
+    let mut speed = Vec2::new(0.0, 0.0);
     let mut is_on_floor = false;
     let mut cam_x = 0.1;
-    let mut bullet: Option<Bullet> = None;
+    let mut facing_right = true;
+    let mut jumped = 0;
+    let max_jumps = 2;
 
-    let mut position: Vec<f32> = vec!(50.0, 50.0);
-    
-    let mut karel = Enemy::create(vec!(500.0, screen_height() -30.0), 1, String::from("Karel"));
+    let mut bullet: Option<Bullet> = None;
+    let mut position: Vec2 = Vec2::new(50.0, 50.0);
+    let mut karel = Enemy::create(
+        Vec2::new(350.0, screen_height() - 300.0),
+        5.0,
+        String::from("Karel"),
+    );
 
     loop {
         clear_background(BLACK);
 
         // keys
         if is_key_down(KeyCode::Right) {
-           speed[1] += 2.0; 
-        }
-    
-        if is_key_down(KeyCode::Left) {
-           speed[1] -= 2.0; 
+            speed[1] += 2.0;
+            facing_right = true;
         }
 
-        if is_key_pressed(KeyCode::Space) && is_on_floor {
-            speed[0] -= 20.0;
+        if is_key_down(KeyCode::Left) {
+            speed[1] -= 2.0;
+            facing_right = false;
+        }
+
+        if is_key_pressed(KeyCode::Space) {
+            if is_on_floor {
+                speed[0] -= 20.0;
+                jumped = 1
+            } else if jumped < max_jumps {
+                speed[0] -= 15.0;
+                jumped += 1
+            }
         }
 
         if is_key_pressed(KeyCode::Z) {
             let mut pos = position.clone();
-            pos[0] -= 20.0;
-            bullet = Some(Bullet::create(pos, 1));
+            pos.y -= 20.0;
+            bullet = Some(Bullet::create(pos, 1.0, facing_right));
         }
 
         if is_key_pressed(KeyCode::R) {
@@ -211,21 +291,26 @@ async fn main() {
             air_friction = 0.5;
             top_speed = 12.0;
             gravity = 1.01;
-            speed = vec!(0.0, 0.0);
+            speed = Vec2::new(0.0, 0.0);
             cam_x = 0.1;
-            position = vec!(50.0, 50.0);
+            position = Vec2::new(50.0, 50.0);
+            karel = Enemy::create(
+                Vec2::new(350.0, screen_height() - 300.0),
+                5.0,
+                String::from("Karel"),
+            );
         }
-        
-        let collide = detect_collision(&position, &cam_x, floor.clone());
+
+        let collide = detect_floor(&position, &cam_x, floor.clone());
 
         // jump
-        position[0] += speed[0];
-         
+        position.y += speed[0];
+
         //fix stuck in ground // TODO: make it stop before going in ground
         is_on_floor = collide.down <= 0.6;
         if collide.down < -0.5 {
             speed[0] = 0.0;
-            position[0] += collide.down;
+            position.y += collide.down;
         }
 
         //gravity
@@ -241,30 +326,54 @@ async fn main() {
             speed[1] = -top_speed;
         }
         movement(&collide, &mut position, &mut speed, &mut cam_x, top_speed);
-       
+
         apply_friction(&mut speed, air_friction, friction, is_on_floor);
 
         //player
-        draw_line(position[1], position[0], position[1], position[0]-30.0, 10.0, RED);
+        draw_line(
+            position.x,
+            position.y,
+            position.x + speed.y,
+            position.y - 30.0,
+            10.0,
+            RED,
+        );
 
         //bullet
         if let Some(bullet) = &mut bullet {
-            draw_line(bullet.position[1]-5.0, bullet.position[0], bullet.position[1]+5.0, bullet.position[0], 10.0, WHITE);
+            draw_line(
+                bullet.position.x - 5.0,
+                bullet.position.y,
+                bullet.position.x + 5.0,
+                bullet.position.y,
+                10.0,
+                WHITE,
+            );
             bullet.advance(30.0);
+            let hit = detect_collision(bullet.position, karel.position);
+            if hit.x < 15.0 && hit.y < 40.0 {
+                karel.health -= bullet.damage;
+            }
         }
 
         //floor
         draw_floor(&floor, cam_x);
 
         karel.draw(cam_x);
-        let karel_collide = detect_collision(&vec!(karel.position[0], karel.position[1]-cam_x), &cam_x, floor.clone());
+        let karel_collide = detect_floor(
+            &Vec2::new(karel.position.x - cam_x, karel.position.y),
+            &cam_x,
+            floor.clone(),
+        );
+        draw_text(&karel_collide.down.to_string(), 300.0, 20.0, 20.0, WHITE);
         if karel_collide.down >= 0.6 {
-            karel.position[0] += 2.0;
+            karel.position.y += 5.0;
         }
 
         //debug
-        draw_text(&position[1].to_string(), 20.0, 20.0, 20.0, WHITE);
-        draw_text(&position[0].to_string(), 120.0, 20.0, 20.0, WHITE);
+
+        draw_text(&position.x.to_string(), 20.0, 20.0, 20.0, WHITE);
+        draw_text(&position.y.to_string(), 120.0, 20.0, 20.0, WHITE);
         draw_text(&speed[1].to_string(), 20.0, 500.0, 20.0, WHITE);
         draw_text(&speed[0].to_string(), 120.0, 500.0, 20.0, WHITE);
         draw_text(&is_on_floor.to_string(), 200.0, 20.0, 20.0, WHITE);
