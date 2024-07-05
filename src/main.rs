@@ -1,4 +1,8 @@
 use macroquad::{prelude::*, time};
+use crate::entities::*;
+
+mod entities;
+
 
 fn draw_floor(floor: &[(f32, f32); 7], cam_x: f32) {
     let mut prev_end = 0.0;
@@ -35,102 +39,7 @@ fn draw_floor(floor: &[(f32, f32); 7], cam_x: f32) {
     }
 }
 
-#[derive(Debug)]
-struct CollisionInfo {
-    down: f32,
-    right: f32,
-    left: f32,
-}
-
-impl CollisionInfo {
-    fn new(data: (f32, f32, f32)) -> CollisionInfo {
-        return CollisionInfo {
-            down: data.0,
-            right: data.1,
-            left: data.2,
-        };
-    }
-}
-
-struct Enemy {
-    position: Vec2,
-    health: f32,
-    max_health: f32,
-    name: String,
-}
-
-impl Collidable for Enemy {
-    fn position(&self) -> Vec2 {
-        self.position
-    }
-}
-
-impl Enemy {
-    fn draw(&self, cam_x: f32) {
-        if self.health > 0.0 {
-            draw_line( self.position.x - cam_x, self.position.y, self.position.x - cam_x, self.position.y - self.max_health * 5.0, 10.0, RED,);
-            draw_line( self.position.x - cam_x, self.position.y, self.position.x - cam_x, self.position.y - self.health * 5.0, 10.0, GREEN,);
-        } else {
-            draw_line(
-                self.position.x - cam_x,
-                self.position.y,
-                self.position.x - cam_x - 30.0,
-                self.position.y - 7.0,
-                10.0,
-                RED,
-            );
-        }
-    }
-    fn create(position: Vec2, health: f32, name: String) -> Enemy {
-        Enemy {
-            name,
-            health,
-            max_health: health,
-            position,
-        }
-    }
-}
-
-struct Bullet {
-    position: Vec2,
-    damage: f32,
-    facing_right: bool,
-}
-
-impl Bullet {
-    fn create(position: Vec2, damage: f32, facing_right: bool) -> Bullet {
-        Bullet {
-            position,
-            damage,
-            facing_right,
-        }
-    }
-    fn advance(&mut self, step: f32) {
-        match self.facing_right {
-            true => self.position.x += step,
-            false => self.position.x -= step,
-        }
-    }
-}
-
-trait Collidable {
-    fn position(&self) -> Vec2 ;
-
-    fn detect_collision(&self, other: impl Collidable) -> Vec2 {
-        let dy = self.position().y - other.position().y;
-        let dx = self.position().x - other.position().x;
-        Vec2::new(dx.abs(), dy.abs())
-    }
-}
-
-
-fn detect_collision(position_a: Vec2, position_b: Vec2) -> Vec2 {
-    let dy = position_a.y - position_b.y;
-    let dx = position_a.x - position_b.x;
-    Vec2::new(dx.abs(), dy.abs())
-}
-
-fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> CollisionInfo {
+fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> entities::CollisionInfo {
     let mut x = 0.0;
     let mut left = 0.0;
     let mut right = 0.0;
@@ -253,29 +162,38 @@ async fn main() {
     let mut karel = Enemy::create(
         Vec2::new(350.0, screen_height() - 300.0),
         5.0,
+        Vec2::new(5.0, 25.0),
         String::from("Karel"),
     );
+    let mut player = Player {
+        position: Vec2::new(50.0, 50.0),
+        name: String::from("You"),
+        health: 6.0,
+        max_health: 6.0,
+        shape: Vec2::new(10.0, 30.0),
+        speed: Vec2::new(0.0, 0.0),
+    };
 
     loop {
         clear_background(BLACK);
 
         // keys
         if is_key_down(KeyCode::Right) {
-            speed[1] += 2.0;
+            player.speed.x += 2.0;
             facing_right = true;
         }
 
         if is_key_down(KeyCode::Left) {
-            speed[1] -= 2.0;
+            player.speed.x -= 2.0;
             facing_right = false;
         }
 
         if is_key_pressed(KeyCode::Space) {
             if is_on_floor {
-                speed[0] -= 20.0;
+                player.speed.y -= 20.0;
                 jumped = 1
             } else if jumped < max_jumps {
-                speed[0] -= 15.0;
+                player.speed.y -= 15.0;
                 jumped += 1
             }
         }
@@ -283,7 +201,7 @@ async fn main() {
         if is_key_pressed(KeyCode::Z) {
             let mut pos = position.clone();
             pos.y -= 20.0;
-            bullet = Some(Bullet::create(pos, 1.0, facing_right));
+            bullet = Some(Bullet::create(pos, 1.0, facing_right, Vec2::new(5.0, 5.0)));
         }
 
         if is_key_pressed(KeyCode::R) {
@@ -297,6 +215,7 @@ async fn main() {
             karel = Enemy::create(
                 Vec2::new(350.0, screen_height() - 300.0),
                 5.0,
+                Vec2::new(5.0, 25.0),
                 String::from("Karel"),
             );
         }
@@ -336,7 +255,7 @@ async fn main() {
             position.x + speed.y,
             position.y - 30.0,
             10.0,
-            RED,
+            PURPLE,
         );
 
         //bullet
@@ -350,7 +269,7 @@ async fn main() {
                 WHITE,
             );
             bullet.advance(30.0);
-            let hit = detect_collision(bullet.position, karel.position);
+            let hit = bullet.detect_collision(&karel);
             if hit.x < 15.0 && hit.y < 40.0 {
                 karel.health -= bullet.damage;
             }
@@ -365,13 +284,12 @@ async fn main() {
             &cam_x,
             floor.clone(),
         );
-        draw_text(&karel_collide.down.to_string(), 300.0, 20.0, 20.0, WHITE);
+
         if karel_collide.down >= 0.6 {
             karel.position.y += 5.0;
         }
 
         //debug
-
         draw_text(&position.x.to_string(), 20.0, 20.0, 20.0, WHITE);
         draw_text(&position.y.to_string(), 120.0, 20.0, 20.0, WHITE);
         draw_text(&speed[1].to_string(), 20.0, 500.0, 20.0, WHITE);
