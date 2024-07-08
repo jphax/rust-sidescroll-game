@@ -22,17 +22,25 @@ pub struct Player {
     pub health: f32,
     pub max_health: f32,
     pub name: String,
-    pub shape: Vec2,
+    pub shape: (f32, f32), 
     pub speed: Vec2,
 }
 
 impl Player {
-    fn draw(&self) {
+    pub fn draw(&self) {
         draw_line(
             self.position.x,
             self.position.y,
             self.position.x + self.speed.y,
             self.position.y - 30.0,
+            10.0,
+            ORANGE,
+        );
+        draw_line(
+            self.position.x,
+            self.position.y,
+            self.position.x + self.speed.y,
+            self.position.y - (30.0 / self.max_health) * self.health,
             10.0,
             PURPLE,
         );
@@ -45,7 +53,7 @@ macro_rules! implement_collidable {
             fn position(&self) -> Vec2 {
                 self.position
             }
-            fn shape(&self) -> Vec2 {
+            fn shape(&self) -> (f32, f32) {
                 self.shape
             }
         }
@@ -59,14 +67,14 @@ pub struct Enemy {
     pub health: f32,
     pub max_health: f32,
     pub name: String,
-    pub shape: Vec2,
+    pub shape: (f32, f32),
 }
 
 impl Collidable for Enemy {
     fn position(&self) -> Vec2 {
         self.position
     }
-    fn shape(&self) -> Vec2 {
+    fn shape(&self) -> (f32, f32) {
         self.shape
     }
 }
@@ -101,7 +109,7 @@ impl Enemy {
             );
         }
     }
-    pub fn create(position: Vec2, health: f32, shape: Vec2, name: String) -> Enemy {
+    pub fn create(position: Vec2, health: f32, shape: (f32, f32), name: String) -> Enemy {
         Enemy {
             name,
             health,
@@ -116,20 +124,20 @@ pub struct Bullet {
     pub position: Vec2,
     pub damage: f32,
     pub facing_right: bool,
-    pub shape: Vec2,
+    pub shape: (f32, f32),
 }
 
 impl Collidable for Bullet {
     fn position(&self) -> Vec2 {
         self.position
     }
-    fn shape(&self) -> Vec2 {
+    fn shape(&self) -> (f32, f32) {
         self.shape
     }
 }
 
 impl Bullet {
-    pub fn create(position: Vec2, damage: f32, facing_right: bool, shape: Vec2) -> Bullet {
+    pub fn create(position: Vec2, damage: f32, facing_right: bool, shape: (f32, f32)) -> Bullet {
         Bullet {
             position,
             damage,
@@ -147,11 +155,28 @@ impl Bullet {
 
 pub trait Collidable {
     fn position(&self) -> Vec2;
-    fn shape(&self) -> Vec2;
+    fn shape(&self) -> (f32, f32);
 
-    fn detect_collision(&self, other: &impl Collidable) -> Vec2 {
-        let dy = (self.position().y + self.shape().y) - (other.position().y + other.shape().y);
-        let dx = (self.position().x + self.shape().x) - (other.position().x + other.shape().x);
+    // fn detect_collision(&self, other: &impl Collidable) -> bool {
+    //     self.position().x - other.position().x < self.shape().0/2.0 + other.shape().0/2.0 
+    //     && self.position().y < other.position().y + other.shape().1 &&
+    //     self.position().y + self.shape().1 < other.position().y
+   /*  } */
+    fn detect_collision(&self, other: &impl Collidable) -> bool {
+        let dxdy = self.get_deltas(other);
+        dxdy.x <= 0.0 && dxdy.y <= 0.0
+    }
+    
+
+    fn get_deltas(&self, other: &impl Collidable) -> Vec2 {
+        let dy;
+        if self.position().y > other.position().y {
+            dy = self.position().y + self.shape().1 - other.position().y;
+        } else {
+            dy = self.position().y - (other.position().y + other.shape().1);
+        }
+
+        let dx = self.position().x + (self.shape().0/2.0) - (other.position().x - (other.shape().0/2.0) );
         Vec2::new(dx.abs(), dy.abs())
     }
 }
