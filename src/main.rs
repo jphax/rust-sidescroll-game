@@ -84,29 +84,29 @@ fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> entitie
 }
 
 fn apply_friction(speed: &mut Vec2, air_friction: f32, friction: f32, is_on_floor: bool) {
-    if speed[1] > 0.0 {
+    if speed.x > 0.0 {
         if is_on_floor {
-            speed[1] -= friction;
-            if speed[1] < 0.0 {
-                speed[1] = 0.0;
+            speed.x -= friction;
+            if speed.x < 0.0 {
+                speed.x = 0.0;
             }
         } else {
-            speed[1] -= air_friction;
-            if speed[1] < 0.0 {
-                speed[1] = 0.0;
+            speed.x -= air_friction;
+            if speed.x < 0.0 {
+                speed.x = 0.0;
             }
         }
     }
-    if speed[1] < 0.0 {
+    if speed.x < 0.0 {
         if is_on_floor {
-            speed[1] += friction;
-            if speed[1] > 0.0 {
-                speed[1] = 0.0;
+            speed.x += friction;
+            if speed.x > 0.0 {
+                speed.x = 0.0;
             }
         } else {
-            speed[1] += air_friction;
-            if speed[1] > 0.0 {
-                speed[1] = 0.0;
+            speed.x += air_friction;
+            if speed.x > 0.0 {
+                speed.x = 0.0;
             }
         }
     }
@@ -119,21 +119,25 @@ fn movement(
     cam_x: &mut f32,
     top_speed: f32,
 ) {
-    if collide.right > 1.5 * top_speed && speed[1] > 0.0 {
+    if collide.right > 1.5 * top_speed && speed.x > 0.0 {
         if position.x > screen_width() * 0.7 {
-            *cam_x += speed[1].min(collide.right);
+            *cam_x += speed.x.min(collide.right);
         } else {
-            position.x += speed[1].min(collide.right);
+            position.x += speed.x.min(collide.right);
         }
     }
 
-    if collide.left > 1.5 * top_speed && speed[1] < 0.0 {
+    if collide.left > 1.5 * top_speed && speed.x < 0.0 {
         if position.x < screen_width() * 0.3 && *cam_x > 0.1 {
-            *cam_x += speed[1].max(-collide.left);
+            *cam_x += speed.x.max(-collide.left);
         } else {
-            position.x += speed[1].max(-collide.left);
+            position.x += speed.x.max(-collide.left);
         }
     }
+}
+
+fn is_offscreen(position: &Vec2) -> bool {
+    position.x < 0.0 || position.x > screen_width() || position.y < 0.0 || position.y > screen_height()
 }
 
 #[macroquad::main("Sidescroll")]
@@ -152,29 +156,16 @@ async fn main() {
     let mut air_friction = 2.0;
     let mut top_speed = 12.0;
     let mut gravity = 1.01;
-    // let mut speed = Vec2::new(0.0, 0.0);
-    let mut is_on_floor = false;
     let mut cam_x = 0.1;
-    let mut facing_right = true;
-    let mut jumped = 0;
-    let max_jumps = 2;
 
     let mut bullet: Option<Bullet> = None;
-    // let mut position: Vec2 = Vec2::new(50.0, 50.0);
     let mut karel = Enemy::create(
         Vec2::new(350.0, screen_height() - 300.0),
         5.0,
         (5.0, 25.0),
         String::from("Karel"),
     );
-    let mut player = Player {
-        position: Vec2::new(50.0, 50.0),
-        name: String::from("You"),
-        health: 6.0,
-        max_health: 6.0,
-        shape: (10.0, 30.0),
-        speed: Vec2::new(0.0, 0.0),
-    };
+    let mut player = Player::new(String::from("you"));
 
     loop {
         clear_background(BLACK);
@@ -182,28 +173,37 @@ async fn main() {
         // keys
         if is_key_down(KeyCode::Right) {
             player.speed.x += 2.0;
-            facing_right = true;
+            player.facing_right = true;
         }
 
         if is_key_down(KeyCode::Left) {
             player.speed.x -= 2.0;
-            facing_right = false;
+            player.facing_right = false;
         }
 
+        if is_key_down(KeyCode::Down) {
+            player.ducked = true;
+        } else {
+            player.ducked = false;
+        }
+
+
         if is_key_pressed(KeyCode::Space) {
-            if is_on_floor {
-                player.speed.y -= 20.0;
-                jumped = 1
-            } else if jumped < max_jumps {
-                player.speed.y -= 15.0;
-                jumped += 1
+            if player.is_on_floor {
+                player.speed.y = -20.0;
+                player.jumped = 1
+            } else if player.jumped < player.max_jumps {
+                player.speed.y = -15.0;
+                player.jumped += 1
             }
         }
 
         if is_key_pressed(KeyCode::Z) {
             let mut pos = player.position.clone();
-            pos.y -= 20.0;
-            bullet = Some(Bullet::create(pos, 1.0, facing_right, (5.0, 5.0)));
+            if !player.ducked {
+                pos.y -= 20.0;
+            }
+            bullet = Some(Bullet::create(pos, 1.0, player.facing_right, (5.0, 5.0)));
         }
 
         if is_key_pressed(KeyCode::R) {
@@ -228,14 +228,14 @@ async fn main() {
         player.position.y += player.speed.y;
 
         //fix stuck in ground // TODO: make it stop before going in ground
-        is_on_floor = collide.down <= 0.6;
+        player.is_on_floor = collide.down <= 0.6;
         if collide.down < -0.5 {
             player.speed.y = 0.0;
             player.position.y += collide.down;
         }
 
         //gravity
-        if !is_on_floor {
+        if !player.is_on_floor {
             player.speed.y += gravity;
         }
 
@@ -248,32 +248,26 @@ async fn main() {
         }
         movement(&collide, &mut player.position, &mut player.speed, &mut cam_x, top_speed);
 
-        apply_friction(&mut player.speed, air_friction, friction, is_on_floor);
+        apply_friction(&mut player.speed, air_friction, friction, player.is_on_floor);
 
-        //player
-        // draw_line(
-        //     position.x,
-        //     position.y,
-        //     position.x + speed.y,
-        //     position.y - 30.0,
-        //     10.0,
-        //     PURPLE,
-        // );
         player.draw();
 
         //bullet
-        if let Some(bullet) = &mut bullet {
+        if let Some(active_bullet) = &mut bullet {
             draw_line(
-                bullet.position.x - 5.0,
-                bullet.position.y,
-                bullet.position.x + 5.0,
-                bullet.position.y,
+                active_bullet.position.x - 5.0,
+                active_bullet.position.y,
+                active_bullet.position.x + 5.0,
+                active_bullet.position.y,
                 10.0,
                 WHITE,
             );
-            bullet.advance(30.0);
-            if bullet.detect_collision(&karel) {
-                karel.health -= bullet.damage;
+            active_bullet.advance(30.0);
+            if active_bullet.detect_collision(&karel) {
+                karel.health -= active_bullet.damage;
+            }
+            if is_offscreen(&active_bullet.position) {
+                bullet = None;
             }
         }
 
@@ -292,10 +286,9 @@ async fn main() {
         }
 
         //debug
-        draw_text(&is_on_floor.to_string(), 200.0, 20.0, 20.0, WHITE);
         draw_text(&time::get_fps().to_string(), 250.0, 20.0, 20.0, WHITE);
 
-        println!("{karel_collide:?}");
+        // println!("{karel_collide:?}");
 
         next_frame().await;
         std:: thread ::sleep(Duration::from_millis(10));

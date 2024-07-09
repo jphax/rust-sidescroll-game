@@ -24,26 +24,51 @@ pub struct Player {
     pub name: String,
     pub shape: (f32, f32), 
     pub speed: Vec2,
+    pub ducked: bool,
+    pub facing_right: bool,
+    pub is_on_floor: bool,
+    pub jumped: i32,
+    pub max_jumps: i32,
 }
 
 impl Player {
     pub fn draw(&self) {
+        let mut adjusted_height = 0.0;
+        if self.ducked {
+            adjusted_height = 25.0;
+        }
         draw_line(
             self.position.x,
             self.position.y,
-            self.position.x + self.speed.y,
-            self.position.y - 30.0,
+            self.position.x + self.speed.x,
+            self.position.y - 30.0 + adjusted_height,
             10.0,
             ORANGE,
         );
         draw_line(
             self.position.x,
             self.position.y,
-            self.position.x + self.speed.y,
-            self.position.y - (30.0 / self.max_health) * self.health,
+            self.position.x + self.speed.x,
+            self.position.y - (30.0 / self.max_health) * self.health + adjusted_height,
             10.0,
             PURPLE,
         );
+    }
+
+    pub fn new(name: String) -> Player {
+        Player {
+            position: Vec2::new(50.0, 50.0),
+            name,
+            health: 6.0,
+            max_health: 6.0,
+            shape: (10.0, 30.0),
+            speed: Vec2::new(0.0, 0.0),
+            ducked: false,
+            facing_right: true,
+            is_on_floor: false,
+            jumped: 0,
+            max_jumps: 2,
+        }
     }
 }
 
@@ -164,6 +189,8 @@ pub trait Collidable {
    /*  } */
     fn detect_collision(&self, other: &impl Collidable) -> bool {
         let dxdy = self.get_deltas(other);
+        println!("{dxdy:?}");
+        println!("{:?}", self.position());
         dxdy.x <= 0.0 && dxdy.y <= 0.0
     }
     
