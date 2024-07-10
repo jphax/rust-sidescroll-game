@@ -182,28 +182,31 @@ pub trait Collidable {
     fn position(&self) -> Vec2;
     fn shape(&self) -> (f32, f32);
 
-    // fn detect_collision(&self, other: &impl Collidable) -> bool {
-    //     self.position().x - other.position().x < self.shape().0/2.0 + other.shape().0/2.0 
-    //     && self.position().y < other.position().y + other.shape().1 &&
-    //     self.position().y + self.shape().1 < other.position().y
-   /*  } */
     fn detect_collision(&self, other: &impl Collidable) -> bool {
         let dxdy = self.get_deltas(other);
         println!("{dxdy:?}");
         println!("{:?}", self.position());
-        dxdy.x <= 0.0 && dxdy.y <= 0.0
+        dxdy.x <= 5.0 && dxdy.y <= 5.0
     }
     
 
     fn get_deltas(&self, other: &impl Collidable) -> Vec2 {
         let dy;
-        if self.position().y > other.position().y {
-            dy = self.position().y + self.shape().1 - other.position().y;
+        let dx;
+        if self.position().y < other.position().y {
+            dy = (other.position().y - other.shape().1) - self.position().y;
         } else {
-            dy = self.position().y - (other.position().y + other.shape().1);
+            dy = (self.position().y - self.shape().1) - other.position().y;
         }
-
-        let dx = self.position().x + (self.shape().0/2.0) - (other.position().x - (other.shape().0/2.0) );
-        Vec2::new(dx.abs(), dy.abs())
+        
+        if self.position().x > other.position().x {
+            dx = (self.position().x - (self.shape().0/2.0)) 
+                - (other.position().x + (other.shape().0/2.0));
+        } else {
+            dx = (other.position().x - (other.shape().0/2.0)) 
+                - (self.position().x + (self.shape().0/2.0));
+        }
+        
+        Vec2::new(dx, dy)
     }
 }

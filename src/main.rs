@@ -137,7 +137,10 @@ fn movement(
 }
 
 fn is_offscreen(position: &Vec2) -> bool {
-    position.x < 0.0 || position.x > screen_width() || position.y < 0.0 || position.y > screen_height()
+    position.x < 0.0 
+    || position.x > screen_width() 
+    || position.y < 0.0 
+    || position.y > screen_height()
 }
 
 #[macroquad::main("Sidescroll")]
@@ -262,11 +265,11 @@ async fn main() {
                 10.0,
                 WHITE,
             );
-            active_bullet.advance(30.0);
+            active_bullet.advance(25.0);
             if active_bullet.detect_collision(&karel) {
                 karel.health -= active_bullet.damage;
-            }
-            if is_offscreen(&active_bullet.position) {
+                bullet = None;
+            } else if is_offscreen(&active_bullet.position) {
                 bullet = None;
             }
         }
