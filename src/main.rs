@@ -44,7 +44,7 @@ fn draw_floor(floor: &[(f32, f32); 7], cam_x: f32) {
 fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> entities::CollisionInfo {
     let mut x = 0.0;
     let mut left = 0.0;
-    let mut right = 0.0;
+    let right;
 
     for (i, piece) in floor.iter().enumerate() {
         // is in this floor area
@@ -167,8 +167,10 @@ async fn main() {
         5.0,
         (5.0, 25.0),
         String::from("Karel"),
+        1.0,
     );
     let mut player = Player::new(String::from("you"));
+    let mut player_touching: Vec<&Enemy> = vec![];
 
     loop {
         clear_background(BLACK);
@@ -178,7 +180,6 @@ async fn main() {
             player.speed.x += 2.0;
             player.facing_right = true;
         }
-
         if is_key_down(KeyCode::Left) {
             player.speed.x -= 2.0;
             player.facing_right = false;
@@ -209,6 +210,7 @@ async fn main() {
             bullet = Some(Bullet::create(pos, 1.0, player.facing_right, (5.0, 5.0)));
         }
 
+        //reset
         if is_key_pressed(KeyCode::R) {
             friction = 1.0;
             air_friction = 0.5;
@@ -217,11 +219,13 @@ async fn main() {
             player.speed = Vec2::new(0.0, 0.0);
             cam_x = 0.1;
             player.position = Vec2::new(50.0, 50.0);
+            player.health = player.max_health;
             karel = Enemy::create(
                 Vec2::new(350.0, screen_height() - 300.0),
                 5.0,
                 (5.0, 25.0),
                 String::from("Karel"),
+                1.0,
             );
         }
 
@@ -242,7 +246,7 @@ async fn main() {
             player.speed.y += gravity;
         }
 
-        // movement
+        // speed cap
         if player.speed.x >= top_speed {
             player.speed.x = top_speed;
         }
@@ -254,6 +258,14 @@ async fn main() {
         apply_friction(&mut player.speed, air_friction, friction, player.is_on_floor);
 
         player.draw();
+
+        //get hit
+        if player.detect_collision(&karel) {
+            if !player_touching.contains(&&karel) {
+                player.take_damage(karel.attack_power);
+                player_touching.push(&karel);
+            }
+        }
 
         //bullet
         if let Some(active_bullet) = &mut bullet {
@@ -267,7 +279,7 @@ async fn main() {
             );
             active_bullet.advance(25.0);
             if active_bullet.detect_collision(&karel) {
-                karel.health -= active_bullet.damage;
+                karel.take_damage(active_bullet.damage);
                 bullet = None;
             } else if is_offscreen(&active_bullet.position) {
                 bullet = None;
@@ -294,6 +306,6 @@ async fn main() {
         // println!("{karel_collide:?}");
 
         next_frame().await;
-        std:: thread ::sleep(Duration::from_millis(10));
+        std::thread::sleep(Duration::from_millis(10));
     }
 }

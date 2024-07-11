@@ -72,6 +72,19 @@ impl Player {
     }
 }
 
+impl Damageable for Player {
+    fn die(&mut self) {
+       self.shape = (self.shape.1, self.shape.0); 
+    }
+    fn health(&self) -> f32 {
+        self.health
+    }
+    fn set_health(&mut self, amount: f32) -> f32 {
+        self.health = amount;
+        amount
+    }
+}
+
 macro_rules! implement_collidable {
     (impl for $t:ty) => {
         impl Collidable for $t {
@@ -87,12 +100,14 @@ macro_rules! implement_collidable {
 
 implement_collidable!(impl for Player);
 
+#[derive(PartialEq)]
 pub struct Enemy {
     pub position: Vec2,
     pub health: f32,
     pub max_health: f32,
     pub name: String,
     pub shape: (f32, f32),
+    pub attack_power: f32,
 }
 
 impl Collidable for Enemy {
@@ -102,6 +117,20 @@ impl Collidable for Enemy {
     fn shape(&self) -> (f32, f32) {
         self.shape
     }
+}
+
+impl Damageable for Enemy {
+    fn die(&mut self) {
+       self.shape = (self.shape.1, self.shape.0); 
+    }
+    fn health(&self) -> f32 {
+        self.health
+    }
+    fn set_health(&mut self, amount: f32) -> f32 {
+        self.health = amount;
+        amount
+    }
+
 }
 
 impl Enemy {
@@ -134,13 +163,20 @@ impl Enemy {
             );
         }
     }
-    pub fn create(position: Vec2, health: f32, shape: (f32, f32), name: String) -> Enemy {
+    pub fn create(
+        position: Vec2, 
+        health: f32, 
+        shape: (f32, f32), 
+        name: String,
+        attack_power: f32    
+    ) -> Enemy {
         Enemy {
             name,
             health,
             max_health: health,
             position,
             shape,
+            attack_power,
         }
     }
 }
@@ -189,7 +225,6 @@ pub trait Collidable {
         dxdy.x <= 5.0 && dxdy.y <= 5.0
     }
     
-
     fn get_deltas(&self, other: &impl Collidable) -> Vec2 {
         let dy;
         let dx;
@@ -208,5 +243,21 @@ pub trait Collidable {
         }
         
         Vec2::new(dx, dy)
+    }
+}
+
+pub trait Damageable {
+    fn health(&self) -> f32;
+    fn set_health(&mut self, amount: f32) -> f32;
+    fn die(&mut self);
+
+    fn take_damage(&mut self, damage: f32) -> f32 {
+        let current = self.health();
+        if current <= damage {
+            self.die();
+            self.set_health(0.0)
+        } else {
+            self.set_health(self.health() - damage)
+        }
     }
 }
