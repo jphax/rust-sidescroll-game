@@ -170,7 +170,7 @@ async fn main() {
         1.0,
     );
     let mut player = Player::new(String::from("you"));
-    let mut player_touching: Vec<&Enemy> = vec![];
+    let mut player_touching: Vec<String> = vec![];
 
     loop {
         clear_background(BLACK);
@@ -261,10 +261,14 @@ async fn main() {
 
         //get hit
         if player.detect_collision(&karel) {
-            if !player_touching.contains(&&karel) {
-                player.take_damage(karel.attack_power);
-                player_touching.push(&karel);
+            if !player_touching.contains(&karel.name) {
+                if karel.health > 0.0 {
+                    player.take_damage(karel.attack_power);
+                }
+                player_touching.push(karel.name.clone());
             }
+        } else if let Some(index) = player_touching.iter().position(|x| x == &karel.name) { 
+            player_touching.remove(index);
         }
 
         //bullet
@@ -278,7 +282,7 @@ async fn main() {
                 WHITE,
             );
             active_bullet.advance(25.0);
-            if active_bullet.detect_collision(&karel) {
+            if active_bullet.detect_collision(&mut karel) {
                 karel.take_damage(active_bullet.damage);
                 bullet = None;
             } else if is_offscreen(&active_bullet.position) {
