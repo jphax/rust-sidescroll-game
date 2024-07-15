@@ -1,22 +1,5 @@
 use macroquad::prelude::*;
 
-#[derive(Debug)]
-pub struct CollisionInfo {
-    pub down: f32,
-    pub right: f32,
-    pub left: f32,
-}
-
-impl CollisionInfo {
-    pub fn new(data: (f32, f32, f32)) -> CollisionInfo {
-        return CollisionInfo {
-            down: data.0,
-            right: data.1,
-            left: data.2,
-        };
-    }
-}
-
 pub struct Player {
     pub position: Vec2,
     pub health: f32,
