@@ -2,33 +2,29 @@ use std::time::Duration;
 
 use crate::controls::*;
 use crate::entities::*;
-use crate::floor::*;
+use crate::levels::*;
 use crate::movement::*;
+use crate::settings::*;
+
 use macroquad::{prelude::*, time};
 
 mod controls;
 mod entities;
-mod floor;
 mod helpers;
+mod levels;
 mod movement;
+mod settings;
 
 #[macroquad::main("Sidescroll")]
 async fn main() {
-    let floor: [(f32, f32); 7] = [
-        (200.0, 300.0),
-        (700.0, 30.0),
-        (1300.0, 160.0),
-        (2000.0, 90.0),
-        (1600.0, 15.0),
-        (1000.0, 700.0),
-        (200.0, 300.0),
-    ];
+    let floor = Floor::get_default();
 
-    let mut friction = 1.0;
-    let mut air_friction = 2.0;
-    let mut top_speed = 12.0;
-    let mut gravity = 1.01;
-    let mut cam_x = 0.1;
+    let Config {
+        mut friction,
+        mut air_friction,
+        mut gravity,
+        mut cam_x,
+    } = Config::default();
 
     let mut bullet: Option<Bullet> = None;
     let mut karel = Enemy::create(
@@ -57,12 +53,8 @@ async fn main() {
         if is_key_pressed(KeyCode::R) {
             friction = 1.0;
             air_friction = 0.5;
-            top_speed = 12.0;
             gravity = 1.01;
-            player.speed = Vec2::new(0.0, 0.0);
             cam_x = 0.1;
-            player.position = Vec2::new(50.0, 50.0);
-            player.health = player.max_health;
             karel = Enemy::create(
                 Vec2::new(350.0, screen_height() - 300.0),
                 5.0,
@@ -70,9 +62,10 @@ async fn main() {
                 String::from("Karel"),
                 1.0,
             );
+            player = Player::new(String::from("you"));
         }
 
-        let collide = detect_floor(&player.position, &cam_x, floor.clone());
+        let collide = detect_floor(&player.position, &cam_x, floor.pieces.clone());
 
         // jump
         player.position.y += player.speed.y;
@@ -90,11 +83,11 @@ async fn main() {
         }
 
         // speed cap
-        if player.speed.x >= top_speed {
-            player.speed.x = top_speed;
+        if player.speed.x >= player.top_speed {
+            player.speed.x = player.top_speed;
         }
-        if player.speed.x <= -top_speed {
-            player.speed.x = -top_speed;
+        if player.speed.x <= -player.top_speed {
+            player.speed.x = -player.top_speed;
         }
 
         move_with_speed(
@@ -102,7 +95,7 @@ async fn main() {
             &mut player.position,
             &mut player.speed,
             &mut cam_x,
-            top_speed,
+            player.top_speed,
         );
 
         apply_friction(
@@ -146,14 +139,14 @@ async fn main() {
         }
 
         //floor
-        floor::draw_floor(&floor, cam_x);
+        levels::draw_floor(&floor, cam_x);
 
         //enemy karel
         karel.draw(cam_x);
         let karel_collide = detect_floor(
             &Vec2::new(karel.position.x - cam_x, karel.position.y),
             &cam_x,
-            floor.clone(),
+            floor.pieces.clone(),
         );
 
         if karel_collide.down >= 0.6 {

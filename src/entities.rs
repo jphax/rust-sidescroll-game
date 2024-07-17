@@ -5,13 +5,14 @@ pub struct Player {
     pub health: f32,
     pub max_health: f32,
     pub name: String,
-    pub shape: (f32, f32), 
+    pub shape: (f32, f32),
     pub speed: Vec2,
     pub ducked: bool,
     pub facing_right: bool,
     pub is_on_floor: bool,
     pub jumped: i32,
     pub max_jumps: i32,
+    pub top_speed: f32,
 }
 
 impl Player {
@@ -51,13 +52,14 @@ impl Player {
             is_on_floor: false,
             jumped: 0,
             max_jumps: 2,
+            top_speed: 12.0,
         }
     }
 }
 
 impl Damageable for Player {
     fn die(&mut self) {
-       self.shape = (self.shape.1, self.shape.0); 
+        self.shape = (self.shape.1, self.shape.0);
     }
     fn health(&self) -> f32 {
         self.health
@@ -104,7 +106,7 @@ impl Collidable for Enemy {
 
 impl Damageable for Enemy {
     fn die(&mut self) {
-       self.shape = (self.shape.1, self.shape.0); 
+        self.shape = (self.shape.1, self.shape.0);
     }
     fn health(&self) -> f32 {
         self.health
@@ -113,7 +115,6 @@ impl Damageable for Enemy {
         self.health = amount;
         amount
     }
-
 }
 
 impl Enemy {
@@ -147,11 +148,11 @@ impl Enemy {
         }
     }
     pub fn create(
-        position: Vec2, 
-        health: f32, 
-        shape: (f32, f32), 
+        position: Vec2,
+        health: f32,
+        shape: (f32, f32),
         name: String,
-        attack_power: f32    
+        attack_power: f32,
     ) -> Enemy {
         Enemy {
             name,
@@ -207,7 +208,7 @@ pub trait Collidable {
         println!("{:?}", self.position());
         dxdy.x <= 5.0 && dxdy.y <= 5.0
     }
-    
+
     fn get_deltas(&self, other: &impl Collidable) -> Vec2 {
         let dy;
         let dx;
@@ -216,15 +217,15 @@ pub trait Collidable {
         } else {
             dy = (self.position().y - self.shape().1) - other.position().y;
         }
-        
+
         if self.position().x > other.position().x {
-            dx = (self.position().x - (self.shape().0/2.0)) 
-                - (other.position().x + (other.shape().0/2.0));
+            dx = (self.position().x - (self.shape().0 / 2.0))
+                - (other.position().x + (other.shape().0 / 2.0));
         } else {
-            dx = (other.position().x - (other.shape().0/2.0)) 
-                - (self.position().x + (self.shape().0/2.0));
+            dx = (other.position().x - (other.shape().0 / 2.0))
+                - (self.position().x + (self.shape().0 / 2.0));
         }
-        
+
         Vec2::new(dx, dy)
     }
 }

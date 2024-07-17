@@ -1,4 +1,4 @@
-use crate::floor::CollisionInfo;
+use crate::levels::CollisionInfo;
 use macroquad::prelude::*;
 
 pub fn apply_friction(speed: &mut Vec2, air_friction: f32, friction: f32, is_on_floor: bool) {
@@ -30,6 +30,7 @@ pub fn apply_friction(speed: &mut Vec2, air_friction: f32, friction: f32, is_on_
     }
 }
 
+// TODO entity ipv pos&speed
 pub fn move_with_speed(
     collide: &CollisionInfo,
     position: &mut Vec2,

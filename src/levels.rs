@@ -7,6 +7,26 @@ pub struct CollisionInfo {
     pub left: f32,
 }
 
+pub struct Floor {
+    pub pieces: [(f32, f32); 7],
+}
+
+impl Floor {
+    pub fn get_default() -> Floor {
+        Floor {
+            pieces: [
+                (200.0, 300.0),
+                (700.0, 30.0),
+                (1300.0, 160.0),
+                (2000.0, 90.0),
+                (1600.0, 15.0),
+                (1000.0, 700.0),
+                (200.0, 300.0),
+            ],
+        }
+    }
+}
+
 impl CollisionInfo {
     pub fn new(data: (f32, f32, f32)) -> CollisionInfo {
         return CollisionInfo {
@@ -17,10 +37,10 @@ impl CollisionInfo {
     }
 }
 
-pub fn draw_floor(floor: &[(f32, f32); 7], cam_x: f32) {
+pub fn draw_floor(floor: &Floor, cam_x: f32) {
     let mut prev_end = 0.0;
     let mut prev_height = 0.0;
-    for piece in floor {
+    for piece in floor.pieces {
         let x1 = prev_end - cam_x;
         let x2 = prev_end - cam_x + piece.0;
         prev_end += piece.0;
@@ -93,4 +113,3 @@ pub fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> Col
     }
     return CollisionInfo::new((0.0, 0.0, 0.0));
 }
-
