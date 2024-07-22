@@ -7,6 +7,6 @@ pub fn is_offscreen(position: &Vec2, cam_x: &f32) -> bool {
         || position.y > screen_height()
 }
 
-pub fn get_adjusted_position(position: &Vec2, cam_x: f32) -> Vec2 {
-    Vec2::new(position.x + cam_x, position.y)
+pub fn get_on_screen_position(position: &Vec2, cam_x: f32) -> Vec2 {
+    Vec2::new(position.x - cam_x, position.y)
 }

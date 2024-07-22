@@ -1,18 +1,27 @@
 use macroquad::prelude::*;
 
+enum Moveable {
+    Player,
+    Enemy,
+}
+
 pub struct Player {
-    pub position: Vec2,
     pub health: f32,
     pub max_health: f32,
     pub name: String,
-    pub shape: (f32, f32),
-    pub speed: Vec2,
     pub ducked: bool,
-    pub facing_right: bool,
-    pub is_on_floor: bool,
     pub jumped: i32,
     pub max_jumps: i32,
+    pub body: Body,
+}
+
+pub struct Body {
+    pub shape: (f32, f32),
+    pub speed: Vec2,
     pub top_speed: f32,
+    pub facing_right: bool,
+    pub position: Vec2,
+    pub is_on_floor: bool,
 }
 
 impl Player {
@@ -22,18 +31,18 @@ impl Player {
             adjusted_height = 25.0;
         }
         draw_line(
-            self.position.x - cam_x,
-            self.position.y,
-            self.position.x + self.speed.x - cam_x,
-            self.position.y - 30.0 + adjusted_height,
+            self.body.position.x - cam_x,
+            self.body.position.y,
+            self.body.position.x + self.body.speed.x - cam_x,
+            self.body.position.y - 30.0 + adjusted_height,
             10.0,
             ORANGE,
         );
         draw_line(
-            self.position.x - cam_x,
-            self.position.y,
-            self.position.x + self.speed.x - cam_x,
-            self.position.y - (30.0 / self.max_health) * self.health + adjusted_height,
+            self.body.position.x - cam_x,
+            self.body.position.y,
+            self.body.position.x + self.body.speed.x - cam_x,
+            self.body.position.y - (30.0 / self.max_health) * self.health + adjusted_height,
             10.0,
             PURPLE,
         );
@@ -41,18 +50,20 @@ impl Player {
 
     pub fn new(name: String) -> Player {
         Player {
-            position: Vec2::new(50.0, 50.0),
             name,
             health: 6.0,
             max_health: 6.0,
-            shape: (10.0, 30.0),
-            speed: Vec2::new(0.0, 0.0),
             ducked: false,
-            facing_right: true,
-            is_on_floor: false,
             jumped: 0,
             max_jumps: 2,
-            top_speed: 12.0,
+            body: Body {
+                facing_right: bool,
+                position: Vec2::new(50.0, 50.0),
+                shape: (10.0, 30.0),
+                is_on_floor: false,
+                speed: Vec2::new(0.0, 0.0),
+                top_speed: 12.0,
+            },
         }
     }
 }
@@ -82,8 +93,14 @@ macro_rules! implement_collidable {
         }
     };
 }
-
-implement_collidable!(impl for Player);
+impl Collidable for Player {
+    fn position(&self) -> Vec2 {
+        self.body.position
+    }
+    fn shape(&self) -> (f32, f32) {
+        self.body.shape
+    }
+}
 
 #[derive(PartialEq)]
 pub struct Enemy {
@@ -156,6 +173,22 @@ impl Enemy {
             attack_power,
         }
     }
+
+    pub fn do_action(&mut self, action: Action) {
+        match action {
+            Action::Left => self.position.x -= 5.0,
+            Action::Right => self.position.x += 5.0,
+            Action::Jump => self.position.y -= 5.0,
+            Action::Shoot => self.position.x -= 5.0,
+        }
+    }
+}
+
+pub enum Action {
+    Left,
+    Right,
+    Jump,
+    Shoot,
 }
 
 pub struct Bullet {

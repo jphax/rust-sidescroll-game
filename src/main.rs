@@ -90,13 +90,8 @@ async fn main() {
             player.speed.x = -player.top_speed;
         }
 
-        move_with_speed(
-            &collide,
-            &mut player.position,
-            &mut player.speed,
-            &mut cam_x,
-            player.top_speed,
-        );
+        move_with_speed(&mut player.body, &collide, player.top_speed);
+        move_cam(&collide, player.body, &mut cam_x, player.top_speed);
 
         apply_friction(
             &mut player.speed,
