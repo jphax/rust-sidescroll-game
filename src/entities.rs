@@ -16,23 +16,23 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn draw(&self) {
+    pub fn draw(&self, cam_x: f32) {
         let mut adjusted_height = 0.0;
         if self.ducked {
             adjusted_height = 25.0;
         }
         draw_line(
-            self.position.x,
+            self.position.x - cam_x,
             self.position.y,
-            self.position.x + self.speed.x,
+            self.position.x + self.speed.x - cam_x,
             self.position.y - 30.0 + adjusted_height,
             10.0,
             ORANGE,
         );
         draw_line(
-            self.position.x,
+            self.position.x - cam_x,
             self.position.y,
-            self.position.x + self.speed.x,
+            self.position.x + self.speed.x - cam_x,
             self.position.y - (30.0 / self.max_health) * self.health + adjusted_height,
             10.0,
             PURPLE,
@@ -95,14 +95,7 @@ pub struct Enemy {
     pub attack_power: f32,
 }
 
-impl Collidable for Enemy {
-    fn position(&self) -> Vec2 {
-        self.position
-    }
-    fn shape(&self) -> (f32, f32) {
-        self.shape
-    }
-}
+implement_collidable!(impl for Enemy);
 
 impl Damageable for Enemy {
     fn die(&mut self) {
@@ -172,14 +165,7 @@ pub struct Bullet {
     pub shape: (f32, f32),
 }
 
-impl Collidable for Bullet {
-    fn position(&self) -> Vec2 {
-        self.position
-    }
-    fn shape(&self) -> (f32, f32) {
-        self.shape
-    }
-}
+implement_collidable!(impl for Bullet);
 
 impl Bullet {
     pub fn create(position: Vec2, damage: f32, facing_right: bool, shape: (f32, f32)) -> Bullet {
@@ -196,6 +182,21 @@ impl Bullet {
             false => self.position.x -= step,
         }
     }
+
+    pub fn draw(&self, cam_x: f32) {
+        draw_line(
+            self.position.x - cam_x - 5.0,
+            self.position.y,
+            self.position.x - cam_x + 5.0,
+            self.position.y,
+            10.0,
+            WHITE,
+        );
+    }
+}
+
+fn get_type<T>(_: &T) -> &str {
+    std::any::type_name::<T>()
 }
 
 pub trait Collidable {
@@ -204,8 +205,11 @@ pub trait Collidable {
 
     fn detect_collision(&self, other: &impl Collidable) -> bool {
         let dxdy = self.get_deltas(other);
-        println!("{dxdy:?}");
-        println!("{:?}", self.position());
+        let the_type = get_type(&self);
+        if the_type == "&sidescroll::entities::Bullet" {
+            println!("{dxdy:?}");
+            println!("{:?}", self.position());
+        }
         dxdy.x <= 5.0 && dxdy.y <= 5.0
     }
 

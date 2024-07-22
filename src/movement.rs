@@ -38,19 +38,17 @@ pub fn move_with_speed(
     cam_x: &mut f32,
     top_speed: f32,
 ) {
-    if collide.right > 1.5 * top_speed && speed.x > 0.0 {
-        if position.x > screen_width() * 0.7 {
+    if speed.x > 0.0 && collide.right > 1.5 * top_speed {
+        if position.x - *cam_x > screen_width() * 0.7 {
             *cam_x += speed.x.min(collide.right);
-        } else {
-            position.x += speed.x.min(collide.right);
         }
+        position.x += speed.x.min(collide.right);
     }
 
-    if collide.left > 1.5 * top_speed && speed.x < 0.0 {
-        if position.x < screen_width() * 0.3 && *cam_x > 0.1 {
+    if speed.x < 0.0 && collide.left > 1.5 * top_speed {
+        if position.x - *cam_x < screen_width() * 0.3 && *cam_x > 0.1 {
             *cam_x += speed.x.max(-collide.left);
-        } else {
-            position.x += speed.x.max(-collide.left);
         }
+        position.x += speed.x.max(-collide.left);
     }
 }

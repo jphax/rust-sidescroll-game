@@ -79,12 +79,12 @@ pub fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> Col
 
     for (i, piece) in floor.iter().enumerate() {
         // is in this floor area
-        if position.x + cam_x >= x && position.x + cam_x < x + piece.0 {
+        if position.x >= x && position.x < x + piece.0 {
             draw_text(&x.to_string(), 20.0, 60.0, 20.0, DARKGRAY);
             if i > 0 {
                 if let Some(prev) = floor.get(i - 1) {
                     if prev.1 > screen_height() - position.y {
-                        left = (position.x + cam_x) - x;
+                        left = position.x - x;
                     } else {
                         left = 30.0;
                     }
@@ -94,12 +94,12 @@ pub fn detect_floor(position: &Vec2, cam_x: &f32, floor: [(f32, f32); 7]) -> Col
             }
             if let Some(next) = floor.get(i + 1) {
                 if next.1 > screen_height() - position.y {
-                    right = x + piece.0 - (position.x + cam_x);
+                    right = x + piece.0 - position.x;
                 } else {
                     right = 30.0;
                 }
             } else {
-                right = screen_width() - position.x;
+                right = screen_width() - position.x - cam_x;
             }
             let data = CollisionInfo {
                 down: (screen_height() - piece.1) - position.y,

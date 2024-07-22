@@ -105,7 +105,7 @@ async fn main() {
             player.is_on_floor,
         );
 
-        player.draw();
+        player.draw(cam_x);
 
         //get hit
         if player.detect_collision(&karel) {
@@ -121,19 +121,12 @@ async fn main() {
 
         //bullet
         if let Some(active_bullet) = &mut bullet {
-            draw_line(
-                active_bullet.position.x - 5.0,
-                active_bullet.position.y,
-                active_bullet.position.x + 5.0,
-                active_bullet.position.y,
-                10.0,
-                WHITE,
-            );
+            active_bullet.draw(cam_x);
             active_bullet.advance(25.0);
             if active_bullet.detect_collision(&mut karel) {
                 karel.take_damage(active_bullet.damage);
                 bullet = None;
-            } else if helpers::is_offscreen(&active_bullet.position) {
+            } else if helpers::is_offscreen(&active_bullet.position, &cam_x) {
                 bullet = None;
             }
         }
