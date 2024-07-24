@@ -1,0 +1,52 @@
+use macroquad::math::Vec2;
+
+use super::{Body, Collidable, Damageable};
+
+pub struct Player {
+    pub health: f32,
+    pub max_health: f32,
+    pub name: String,
+    pub jumped: i32,
+    pub max_jumps: i32,
+    pub body: Body,
+}
+
+impl Player {
+    pub fn draw(&self, cam_x: f32) {
+        draw_with_health(&self.body, cam_x, self.max_health, self.health)
+    }
+
+    pub fn new(name: String) -> Player {
+        Player {
+            name,
+            health: 6.0,
+            max_health: 6.0,
+            jumped: 0,
+            max_jumps: 2,
+            body: Body::new(Vec2::new(50.0, 50.0), (10.0, 30.0)),
+        }
+    }
+}
+
+impl Damageable for Player {
+    fn die(&mut self) {
+        self.body.shape = (self.body.shape.1, self.body.shape.0);
+        println!("died!")
+    }
+    fn health(&self) -> f32 {
+        self.health
+    }
+    fn set_health(&mut self, amount: f32) -> f32 {
+        self.health = amount;
+        amount
+    }
+}
+
+impl Collidable for Player {
+    fn position(&self) -> Vec2 {
+        self.body.position
+    }
+    fn shape(&self) -> (f32, f32) {
+        self.body.shape
+    }
+}

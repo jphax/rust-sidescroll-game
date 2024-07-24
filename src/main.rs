@@ -6,8 +6,10 @@ use crate::levels::*;
 use crate::movement::*;
 use crate::settings::*;
 
+use entities::player::Player;
 use macroquad::{prelude::*, time};
 
+mod ai;
 mod controls;
 mod entities;
 mod helpers;
@@ -40,14 +42,23 @@ async fn main() {
     loop {
         clear_background(BLACK);
         if is_key_pressed(KeyCode::Z) {
-            let mut pos = player.position.clone();
-            if !player.ducked {
+            let mut pos = player.body.position.clone();
+            if !player.body.ducked {
                 pos.y -= 20.0;
             }
-            bullet = Some(Bullet::create(pos, 1.0, player.facing_right, (5.0, 5.0)));
+            bullet = Some(Bullet::create(
+                pos,
+                1.0,
+                player.body.facing_right,
+                (5.0, 5.0),
+            ));
         }
 
-        player_controls(&mut player);
+        if player.health() > 0.0 {
+            player_controls(&mut player);
+        } else {
+            draw_text("You died.", 300.0, 300.0, 100.0, RED)
+        }
 
         //reset
         if is_key_pressed(KeyCode::R) {
@@ -65,39 +76,39 @@ async fn main() {
             player = Player::new(String::from("you"));
         }
 
-        let collide = detect_floor(&player.position, &cam_x, floor.pieces.clone());
+        let collide = detect_floor(&player.body.position, &cam_x, floor.pieces.clone());
 
         // jump
-        player.position.y += player.speed.y;
+        player.body.position.y += player.body.speed.y;
 
         //fix stuck in ground // TODO: make it stop before going in ground
-        player.is_on_floor = collide.down <= 0.6;
+        player.body.is_on_floor = collide.down <= 0.6;
         if collide.down < -0.5 {
-            player.speed.y = 0.0;
-            player.position.y += collide.down;
+            player.body.speed.y = 0.0;
+            player.body.position.y += collide.down;
         }
 
         //gravity
-        if !player.is_on_floor {
-            player.speed.y += gravity;
+        if !player.body.is_on_floor {
+            player.body.speed.y += gravity;
         }
 
         // speed cap
-        if player.speed.x >= player.top_speed {
-            player.speed.x = player.top_speed;
+        if player.body.speed.x >= player.body.top_speed {
+            player.body.speed.x = player.body.top_speed;
         }
-        if player.speed.x <= -player.top_speed {
-            player.speed.x = -player.top_speed;
+        if player.body.speed.x <= -player.body.top_speed {
+            player.body.speed.x = -player.body.top_speed;
         }
 
-        move_with_speed(&mut player.body, &collide, player.top_speed);
-        move_cam(&collide, player.body, &mut cam_x, player.top_speed);
+        move_with_speed(&mut player.body, &collide);
+        move_cam(&collide, &player.body, &mut cam_x);
 
         apply_friction(
-            &mut player.speed,
+            &mut player.body.speed,
             air_friction,
             friction,
-            player.is_on_floor,
+            player.body.is_on_floor,
         );
 
         player.draw(cam_x);
@@ -132,13 +143,13 @@ async fn main() {
         //enemy karel
         karel.draw(cam_x);
         let karel_collide = detect_floor(
-            &Vec2::new(karel.position.x - cam_x, karel.position.y),
+            &Vec2::new(karel.position().x - cam_x, karel.position().y),
             &cam_x,
             floor.pieces.clone(),
         );
 
         if karel_collide.down >= 0.6 {
-            karel.position.y += 5.0;
+            karel.body.position.y += 5.0;
         }
 
         //debug

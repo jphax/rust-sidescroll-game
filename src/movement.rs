@@ -1,4 +1,4 @@
-use crate::{levels::CollisionInfo, Enemy};
+use crate::{levels::CollisionInfo, Body};
 use macroquad::prelude::*;
 
 pub fn apply_friction(speed: &mut Vec2, air_friction: f32, friction: f32, is_on_floor: bool) {
@@ -31,7 +31,7 @@ pub fn apply_friction(speed: &mut Vec2, air_friction: f32, friction: f32, is_on_
 }
 
 // TODO entity ipv pos&speed
-pub fn move_cam(collide: &CollisionInfo, body: Body, cam_x: &mut f32, top_speed: f32) {
+pub fn move_cam(collide: &CollisionInfo, body: &Body, cam_x: &mut f32) {
     if body.position.x - *cam_x > screen_width() * 0.7 {
         *cam_x += body.speed.x.min(collide.right);
     }
@@ -41,12 +41,12 @@ pub fn move_cam(collide: &CollisionInfo, body: Body, cam_x: &mut f32, top_speed:
     }
 }
 
-pub fn move_with_speed(body: &mut Body, collide: &CollisionInfo, top_speed: f32) {
-    if body.speed.x > 0.0 && collide.right > 1.5 * top_speed {
-        position.x += body.speed.x.min(collide.right);
+pub fn move_with_speed(body: &mut Body, collide: &CollisionInfo) {
+    if body.speed.x > 0.0 && collide.right > 1.5 * body.top_speed {
+        body.position.x += body.speed.x.min(collide.right);
     }
 
-    if speed.x < 0.0 && collide.left > 1.5 * top_speed {
-        position.x += body.speed.x.max(-collide.left);
+    if body.speed.x < 0.0 && collide.left > 1.5 * body.top_speed {
+        body.position.x += body.speed.x.max(-collide.left);
     }
 }
