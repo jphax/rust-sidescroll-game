@@ -1,10 +1,9 @@
 use macroquad::math::Vec2;
 
-use super::{Body, Collidable, Damageable};
+use super::{draw_with_health, Body, Collidable, Damageable, Life};
 
 pub struct Player {
-    pub health: f32,
-    pub max_health: f32,
+    pub life: Life,
     pub name: String,
     pub jumped: i32,
     pub max_jumps: i32,
@@ -13,14 +12,16 @@ pub struct Player {
 
 impl Player {
     pub fn draw(&self, cam_x: f32) {
-        draw_with_health(&self.body, cam_x, self.max_health, self.health)
+        draw_with_health(&self.body, cam_x, self.life)
     }
 
     pub fn new(name: String) -> Player {
         Player {
             name,
-            health: 6.0,
-            max_health: 6.0,
+            life: Life {
+                health: 6.0,
+                max_health: 6.0,
+            },
             jumped: 0,
             max_jumps: 2,
             body: Body::new(Vec2::new(50.0, 50.0), (10.0, 30.0)),

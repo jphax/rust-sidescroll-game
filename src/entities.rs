@@ -1,7 +1,7 @@
 use macroquad::prelude::*;
 
-pub use crate::entities::player;
-use crate::helpers::draw_with_health;
+pub use crate::entities::player::Player;
+pub use crate::helpers::{draw_with_health, get_type};
 
 pub mod player;
 
@@ -19,6 +19,11 @@ pub struct Body {
     pub position: Vec2,
     pub is_on_floor: bool,
     pub ducked: bool,
+}
+
+pub struct Life {
+    pub health: f32,
+    pub max_health: f32,
 }
 
 impl Body {
@@ -50,8 +55,7 @@ macro_rules! implement_collidable {
 
 #[derive(PartialEq)]
 pub struct Enemy {
-    pub health: f32,
-    pub max_health: f32,
+    pub life: Life,
     pub name: String,
     pub attack_power: f32,
     pub body: Body,
@@ -86,10 +90,12 @@ impl Enemy {
     ) -> Enemy {
         Enemy {
             name,
-            health,
-            max_health: health,
+            life: Life {
+                health,
+                max_health: health,
+            },
             attack_power,
-            body: Body::new(Vec2::new(400.0, 300.0), (10.0, 30.0)),
+            body: Body::new(position, shape),
         }
     }
 }
@@ -142,10 +148,6 @@ impl Bullet {
             WHITE,
         );
     }
-}
-
-fn get_type<T>(_: &T) -> &str {
-    std::any::type_name::<T>()
 }
 
 pub trait Collidable {

@@ -1,6 +1,6 @@
 use macroquad::prelude::*;
 
-use crate::entities::Player;
+use crate::entities::player::Player;
 
 pub fn player_controls(player: &mut Player) {
     // keys
