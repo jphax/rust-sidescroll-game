@@ -12,7 +12,7 @@ pub struct Player {
 
 impl Player {
     pub fn draw(&self, cam_x: f32) {
-        draw_with_health(&self.body, cam_x, self.life)
+        draw_with_health(&self.body, cam_x, &self.life)
     }
 
     pub fn new(name: String) -> Player {
@@ -30,24 +30,17 @@ impl Player {
 }
 
 impl Damageable for Player {
-    fn die(&mut self) {
+    fn get_life(&mut self) -> &mut Life {
+        &mut self.life
+    }
+    fn die(&mut self) -> String {
         self.body.shape = (self.body.shape.1, self.body.shape.0);
-        println!("died!")
-    }
-    fn health(&self) -> f32 {
-        self.health
-    }
-    fn set_health(&mut self, amount: f32) -> f32 {
-        self.health = amount;
-        amount
+        String::from("you died")
     }
 }
 
 impl Collidable for Player {
-    fn position(&self) -> Vec2 {
-        self.body.position
-    }
-    fn shape(&self) -> (f32, f32) {
-        self.body.shape
+    fn get_body(&self) -> &Body {
+        &self.body
     }
 }

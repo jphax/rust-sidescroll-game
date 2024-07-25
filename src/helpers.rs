@@ -9,11 +9,12 @@ pub fn is_offscreen(position: &Vec2, cam_x: &f32) -> bool {
         || position.y > screen_height()
 }
 
+#[allow(dead_code)]
 pub fn get_on_screen_position(position: &Vec2, cam_x: f32) -> Vec2 {
     Vec2::new(position.x - cam_x, position.y)
 }
 
-pub fn draw_with_health(body: &Body, cam_x: f32, life: Life) {
+pub fn draw_with_health(body: &Body, cam_x: f32, life: &Life) {
     let mut adjusted_height = 0.0;
     if body.ducked {
         adjusted_height = life.max_health * 0.8;
