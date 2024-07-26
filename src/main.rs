@@ -6,6 +6,8 @@ use crate::levels::*;
 use crate::movement::*;
 use crate::settings::*;
 
+use bullet::Bullet;
+use enemy::Enemy;
 use entities::player::Player;
 use macroquad::{prelude::*, time};
 
@@ -54,7 +56,7 @@ async fn main() {
             ));
         }
 
-        if !player.is_alive() {
+        if player.is_alive() {
             player_controls(&mut player);
         } else {
             draw_text("You died.", 300.0, 300.0, 100.0, RED)
@@ -117,7 +119,9 @@ async fn main() {
         if player.detect_collision(&karel) {
             if !player_touching.contains(&karel.name) {
                 if karel.is_alive() {
-                    player.take_damage(karel.attack_power);
+                    player
+                        .life
+                        .take_damage(karel.attack_power, || println!("you died!"));
                 }
                 player_touching.push(karel.name.clone());
             }
@@ -130,7 +134,9 @@ async fn main() {
             active_bullet.draw(cam_x);
             active_bullet.advance(25.0);
             if active_bullet.detect_collision(&mut karel) {
-                karel.take_damage(active_bullet.damage);
+                karel
+                    .life
+                    .take_damage(active_bullet.damage, || println!("karel died!"));
                 bullet = None;
             } else if helpers::is_offscreen(&active_bullet.body.position, &cam_x) {
                 bullet = None;

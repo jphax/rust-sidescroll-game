@@ -1,8 +1,9 @@
 use macroquad::prelude::*;
 
-pub use crate::entities::player::Player;
 pub use crate::helpers::{draw_with_health, get_type};
 
+pub mod bullet;
+pub mod enemy;
 pub mod player;
 
 enum Moveable {
@@ -41,51 +42,16 @@ pub struct Life {
     pub max_health: f32,
 }
 
-#[derive(PartialEq)]
-pub struct Enemy {
-    pub life: Life,
-    pub name: String,
-    pub attack_power: f32,
-    pub body: Body,
-}
-
-impl Collidable for Enemy {
-    fn get_body(&self) -> &Body {
-        &self.body
-    }
-}
-
-impl Damageable for Enemy {
-    fn get_life(&mut self) -> &mut Life {
-        &mut self.life
-    }
-    fn die(&mut self) -> String {
-        self.body.shape = (self.body.shape.1, self.body.shape.0);
-        String::from("Karel died.")
-    }
-}
-
-impl Enemy {
-    pub fn draw(&self, cam_x: f32) {
-        draw_with_health(&self.body, cam_x, &self.life);
-    }
-
-    pub fn create(
-        position: Vec2,
-        health: f32,
-        shape: (f32, f32),
-        name: String,
-        attack_power: f32,
-    ) -> Enemy {
-        Enemy {
-            name,
-            life: Life {
-                health,
-                max_health: health,
-            },
-            attack_power,
-            body: Body::new(position, shape),
+impl Life {
+    pub fn take_damage(&mut self, damage: f32, die_fn: fn()) -> f32 {
+        let current = self.health;
+        if current <= damage {
+            self.health = 0.0;
+            die_fn();
+        } else {
+            self.health = self.health - damage;
         }
+        self.health
     }
 }
 
@@ -93,52 +59,6 @@ pub enum Action {
     Left,
     Right,
     Jump,
-}
-
-pub struct Bullet {
-    pub body: Body,
-    pub damage: f32,
-}
-
-impl Collidable for Bullet {
-    fn get_body(&self) -> &Body {
-        &self.body
-    }
-}
-
-impl Bullet {
-    pub fn create(position: Vec2, damage: f32, facing_right: bool, shape: (f32, f32)) -> Bullet {
-        Bullet {
-            body: Body {
-                ducked: false,
-                facing_right,
-                position,
-                shape,
-                is_on_floor: false,
-                speed: Vec2::new(0.0, 0.0),
-                top_speed: 12.0,
-            },
-            damage,
-        }
-    }
-
-    pub fn advance(&mut self, step: f32) {
-        match self.body.facing_right {
-            true => self.body.position.x += step,
-            false => self.body.position.x -= step,
-        }
-    }
-
-    pub fn draw(&self, cam_x: f32) {
-        draw_line(
-            self.body.position.x - cam_x - self.body.shape.0 / 2.0,
-            self.body.position.y,
-            self.body.position.x - cam_x + self.body.shape.1 / 2.0,
-            self.body.position.y,
-            10.0,
-            WHITE,
-        );
-    }
 }
 
 pub trait Collidable {
@@ -180,18 +100,7 @@ pub trait Damageable {
 
     fn die(&mut self) -> String;
 
-    fn take_damage(&mut self, damage: f32) -> f32 {
-        let life = self.get_life();
-        let current = life.health;
-        if current <= damage {
-            self.die();
-            life.health = 0.0;
-        } else {
-            life.health = life.health - damage;
-        }
-        life.health
-    }
-    fn is_alive(&self) -> bool {
+    fn is_alive(&mut self) -> bool {
         self.get_life().health > 0.0
     }
 }
