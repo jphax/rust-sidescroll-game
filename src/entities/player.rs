@@ -37,6 +37,13 @@ impl Damageable for Player {
         self.body.shape = (self.body.shape.1, self.body.shape.0);
         String::from("you died")
     }
+
+    fn take_damage(&mut self, damage: f32) {
+        self.life.take_damage(damage);
+        if !self.is_alive() {
+            self.die();
+        }
+    }
 }
 
 impl Collidable for Player {

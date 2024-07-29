@@ -119,9 +119,7 @@ async fn main() {
         if player.detect_collision(&karel) {
             if !player_touching.contains(&karel.name) {
                 if karel.is_alive() {
-                    player
-                        .life
-                        .take_damage(karel.attack_power, || println!("you died!"));
+                    player.take_damage(karel.attack_power);
                 }
                 player_touching.push(karel.name.clone());
             }
@@ -134,9 +132,7 @@ async fn main() {
             active_bullet.draw(cam_x);
             active_bullet.advance(25.0);
             if active_bullet.detect_collision(&mut karel) {
-                karel
-                    .life
-                    .take_damage(active_bullet.damage, || println!("karel died!"));
+                karel.take_damage(active_bullet.damage);
                 bullet = None;
             } else if helpers::is_offscreen(&active_bullet.body.position, &cam_x) {
                 bullet = None;
@@ -157,6 +153,7 @@ async fn main() {
         if karel_collide.down >= 0.6 {
             karel.body.position.y += 5.0;
         }
+        karel.move_self(karel.get_signed_deltas(&player));
 
         //debug
         draw_text(&time::get_fps().to_string(), 250.0, 20.0, 20.0, WHITE);

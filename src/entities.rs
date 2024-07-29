@@ -43,11 +43,10 @@ pub struct Life {
 }
 
 impl Life {
-    pub fn take_damage(&mut self, damage: f32, die_fn: fn()) -> f32 {
+    pub fn take_damage(&mut self, damage: f32) -> f32 {
         let current = self.health;
         if current <= damage {
             self.health = 0.0;
-            die_fn();
         } else {
             self.health = self.health - damage;
         }
@@ -93,12 +92,34 @@ pub trait Collidable {
 
         Vec2::new(dx, dy)
     }
+
+    fn get_signed_deltas(&self, other: &impl Collidable) -> Vec2 {
+        let dy;
+        let dx;
+        let a = self.get_body();
+        let b = other.get_body();
+        if a.position.y < b.position.y {
+            dy = -((b.position.y - b.shape.1) - a.position.y);
+        } else {
+            dy = (a.position.y - a.shape.1) - b.position.y;
+        }
+
+        if a.position.x > b.position.x {
+            dx = -(a.position.x - (a.shape.0 / 2.0) - (b.position.x + (b.shape.0 / 2.0)));
+        } else {
+            dx = (b.position.x - (b.shape.0 / 2.0)) - (a.position.x + (a.shape.0 / 2.0));
+        }
+
+        Vec2::new(dx, dy)
+    }
 }
 
 pub trait Damageable {
     fn get_life(&mut self) -> &mut Life;
 
     fn die(&mut self) -> String;
+
+    fn take_damage(&mut self, damage: f32);
 
     fn is_alive(&mut self) -> bool {
         self.get_life().health > 0.0

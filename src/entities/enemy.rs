@@ -1,6 +1,8 @@
 use macroquad::math::Vec2;
 
-use super::{draw_with_health, Body, Collidable, Damageable, Life};
+use crate::ai::do_action;
+
+use super::{draw_with_health, Action, Body, Collidable, Damageable, Life};
 
 #[derive(PartialEq)]
 pub struct Enemy {
@@ -32,6 +34,14 @@ impl Enemy {
             body: Body::new(position, shape),
         }
     }
+
+    pub fn move_self(&mut self, dxdy: Vec2) {
+        if dxdy.x > 20.0 {
+            do_action(self, Action::Right)
+        } else if dxdy.x < -20.0 {
+            do_action(self, Action::Right)
+        }
+    }
 }
 
 impl Collidable for Enemy {
@@ -44,6 +54,14 @@ impl Damageable for Enemy {
     fn get_life(&mut self) -> &mut Life {
         &mut self.life
     }
+
+    fn take_damage(&mut self, damage: f32) {
+        self.life.take_damage(damage);
+        if !self.is_alive() {
+            self.die();
+        }
+    }
+
     fn die(&mut self) -> String {
         self.body.shape = (self.body.shape.1, self.body.shape.0);
         String::from("Karel died.")
