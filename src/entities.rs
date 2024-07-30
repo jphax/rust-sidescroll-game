@@ -74,23 +74,8 @@ pub trait Collidable {
     }
 
     fn get_deltas(&self, other: &impl Collidable) -> Vec2 {
-        let dy;
-        let dx;
-        let a = self.get_body();
-        let b = other.get_body();
-        if a.position.y < b.position.y {
-            dy = (b.position.y - b.shape.1) - a.position.y;
-        } else {
-            dy = (a.position.y - a.shape.1) - b.position.y;
-        }
-
-        if a.position.x > b.position.x {
-            dx = (a.position.x - (a.shape.0 / 2.0)) - (b.position.x + (b.shape.0 / 2.0));
-        } else {
-            dx = (b.position.x - (b.shape.0 / 2.0)) - (a.position.x + (a.shape.0 / 2.0));
-        }
-
-        Vec2::new(dx, dy)
+        let dxdy = self.get_signed_deltas(other);
+        Vec2::new(dxdy.x.abs(), dxdy.y.abs())
     }
 
     fn get_signed_deltas(&self, other: &impl Collidable) -> Vec2 {
@@ -110,6 +95,7 @@ pub trait Collidable {
             dx = (b.position.x - (b.shape.0 / 2.0)) - (a.position.x + (a.shape.0 / 2.0));
         }
 
+        println!("x: {}, y: {}", dx, dy);
         Vec2::new(dx, dy)
     }
 }

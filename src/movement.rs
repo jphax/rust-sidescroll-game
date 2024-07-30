@@ -42,6 +42,13 @@ pub fn move_cam(collide: &CollisionInfo, body: &Body, cam_x: &mut f32) {
 }
 
 pub fn move_with_speed(body: &mut Body, collide: &CollisionInfo) {
+    if body.speed.x >= body.top_speed {
+        body.speed.x = body.top_speed;
+    }
+    if body.speed.x <= -body.top_speed {
+        body.speed.x = -body.top_speed;
+    }
+
     if body.speed.x > 0.0 && collide.right > 1.5 * body.top_speed {
         body.position.x += body.speed.x.min(collide.right);
     }

@@ -37,7 +37,7 @@ impl Enemy {
 
     pub fn move_self(&mut self, dxdy: Vec2) {
         if dxdy.x > 20.0 {
-            do_action(self, Action::Right)
+            do_action(self, Action::Left)
         } else if dxdy.x < -20.0 {
             do_action(self, Action::Right)
         }

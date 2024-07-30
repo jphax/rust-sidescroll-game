@@ -95,14 +95,6 @@ async fn main() {
             player.body.speed.y += gravity;
         }
 
-        // speed cap
-        if player.body.speed.x >= player.body.top_speed {
-            player.body.speed.x = player.body.top_speed;
-        }
-        if player.body.speed.x <= -player.body.top_speed {
-            player.body.speed.x = -player.body.top_speed;
-        }
-
         move_with_speed(&mut player.body, &collide);
         move_cam(&collide, &player.body, &mut cam_x);
 
@@ -111,6 +103,12 @@ async fn main() {
             air_friction,
             friction,
             player.body.is_on_floor,
+        );
+        apply_friction(
+            &mut karel.body.speed,
+            air_friction,
+            friction,
+            karel.body.is_on_floor,
         );
 
         player.draw(cam_x);
@@ -149,11 +147,12 @@ async fn main() {
             &cam_x,
             floor.pieces.clone(),
         );
+        karel.move_self(karel.get_signed_deltas(&player));
+        move_with_speed(&mut karel.body, &karel_collide);
 
         if karel_collide.down >= 0.6 {
             karel.body.position.y += 5.0;
         }
-        karel.move_self(karel.get_signed_deltas(&player));
 
         //debug
         draw_text(&time::get_fps().to_string(), 250.0, 20.0, 20.0, WHITE);
