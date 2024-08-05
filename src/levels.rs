@@ -85,7 +85,7 @@ pub fn draw_floor(floor: &Floor, cam_x: f32) {
 }
 
 //TODO fix cam_x dependancy
-pub fn detect_floor(position: &Vec2, floor: [FloorPiece; 7]) -> CollisionInfo {
+pub fn detect_floor(position: &Vec2, floor: &[FloorPiece; 7]) -> CollisionInfo {
     let mut x = 0.0;
     let mut left = 0.0;
     let right;

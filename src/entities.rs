@@ -72,6 +72,7 @@ pub trait Collidable {
         Vec2::new(dxdy.x.abs(), dxdy.y.abs())
     }
 
+    //TODO: better name
     fn get_signed_deltas(&self, other: &impl Collidable) -> Vec2 {
         let dy;
         let dx;

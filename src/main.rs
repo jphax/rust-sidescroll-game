@@ -78,14 +78,14 @@ async fn main() {
             player = Player::new(String::from("you"));
         }
 
-        let collide = detect_floor(&player.body.position, floor.pieces.clone());
+        let collide = detect_floor(&player.body.position, &floor.pieces);
         println!("{collide:?}");
 
         //enemy karel
         karel.draw(cam_x);
         let karel_collide = detect_floor(
-            &Vec2::new(karel.body.position.x - cam_x, karel.body.position.y),
-            floor.pieces.clone(),
+            &Vec2::new(karel.body.position.x, karel.body.position.y),
+            &floor.pieces,
         );
         println!("{karel_collide:?}");
         karel.move_self(karel.get_signed_deltas(&player));
