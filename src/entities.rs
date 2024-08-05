@@ -1,15 +1,9 @@
-use macroquad::prelude::*;
-
 pub use crate::helpers::{draw_with_health, get_type};
+use macroquad::prelude::*;
 
 pub mod bullet;
 pub mod enemy;
 pub mod player;
-
-enum Moveable {
-    Player,
-    Enemy,
-}
 
 #[derive(PartialEq)]
 pub struct Body {
@@ -23,7 +17,7 @@ pub struct Body {
 }
 
 impl Body {
-    pub fn new(position: Vec2, shape: (f32, f32)) -> Body {
+    pub fn new(position: Vec2, shape: (f32, f32), top_speed: f32) -> Body {
         Body {
             ducked: false,
             facing_right: true,
@@ -31,7 +25,7 @@ impl Body {
             shape,
             is_on_floor: false,
             speed: Vec2::new(0.0, 0.0),
-            top_speed: 12.0,
+            top_speed,
         }
     }
 }
@@ -95,7 +89,7 @@ pub trait Collidable {
             dx = (b.position.x - (b.shape.0 / 2.0)) - (a.position.x + (a.shape.0 / 2.0));
         }
 
-        println!("x: {}, y: {}", dx, dy);
+        // println!("x: {}, y: {}", dx, dy);
         Vec2::new(dx, dy)
     }
 }

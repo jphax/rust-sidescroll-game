@@ -1,8 +1,6 @@
-use macroquad::math::Vec2;
-
-use crate::ai::do_action;
-
 use super::{draw_with_health, Action, Body, Collidable, Damageable, Life};
+use crate::ai::{decide_action, do_action};
+use macroquad::math::Vec2;
 
 #[derive(PartialEq)]
 pub struct Enemy {
@@ -31,16 +29,12 @@ impl Enemy {
                 max_health: health,
             },
             attack_power,
-            body: Body::new(position, shape),
+            body: Body::new(position, shape, 8.0),
         }
     }
 
     pub fn move_self(&mut self, dxdy: Vec2) {
-        if dxdy.x > 20.0 {
-            do_action(self, Action::Left)
-        } else if dxdy.x < -20.0 {
-            do_action(self, Action::Right)
-        }
+        do_action(self, decide_action(dxdy))
     }
 }
 

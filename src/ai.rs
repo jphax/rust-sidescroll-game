@@ -1,3 +1,5 @@
+use macroquad::math::Vec2;
+
 use crate::{Action, Body, Enemy};
 
 pub fn do_action(enemy: &mut Enemy, action: Action) {
@@ -11,6 +13,20 @@ pub fn do_action(enemy: &mut Enemy, action: Action) {
             body.speed.x -= 2.0;
             body.facing_right = true;
         }
-        Action::Jump => body.speed.y -= 20.0,
+        Action::Jump => {
+            if body.is_on_floor {
+                // body.speed.y -= 20.0
+            }
+        }
+    }
+}
+
+pub fn decide_action(dxdy_player: Vec2) -> Action {
+    if dxdy_player.x > 20.0 {
+        Action::Left
+    } else if dxdy_player.x < -20.0 {
+        Action::Right
+    } else {
+        Action::Jump
     }
 }

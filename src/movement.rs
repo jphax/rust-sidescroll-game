@@ -30,6 +30,17 @@ pub fn apply_friction(speed: &mut Vec2, air_friction: f32, friction: f32, is_on_
     }
 }
 
+pub fn apply_gravity(body: &mut Body, collide: &CollisionInfo, gravity: f32) {
+    body.is_on_floor = collide.down <= 0.6;
+    if collide.down < -0.5 {
+        body.speed.y = 0.0;
+        body.position.y += collide.down;
+    }
+    if !body.is_on_floor {
+        body.speed.y += gravity;
+    }
+}
+
 // TODO entity ipv pos&speed
 pub fn move_cam(collide: &CollisionInfo, body: &Body, cam_x: &mut f32) {
     if body.position.x - *cam_x > screen_width() * 0.7 {
@@ -56,4 +67,6 @@ pub fn move_with_speed(body: &mut Body, collide: &CollisionInfo) {
     if body.speed.x < 0.0 && collide.left > 1.5 * body.top_speed {
         body.position.x += body.speed.x.max(-collide.left);
     }
+
+    body.position.y += body.speed.y;
 }

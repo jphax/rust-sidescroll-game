@@ -24,7 +24,7 @@ impl Player {
             },
             jumped: 0,
             max_jumps: 2,
-            body: Body::new(Vec2::new(50.0, 50.0), (10.0, 30.0)),
+            body: Body::new(Vec2::new(50.0, 50.0), (10.0, 30.0), 12.0),
         }
     }
 }

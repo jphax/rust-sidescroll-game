@@ -78,22 +78,21 @@ async fn main() {
             player = Player::new(String::from("you"));
         }
 
-        let collide = detect_floor(&player.body.position, &cam_x, floor.pieces.clone());
+        let collide = detect_floor(&player.body.position, floor.pieces.clone());
+        println!("{collide:?}");
 
-        // jump
-        player.body.position.y += player.body.speed.y;
+        //enemy karel
+        karel.draw(cam_x);
+        let karel_collide = detect_floor(
+            &Vec2::new(karel.body.position.x - cam_x, karel.body.position.y),
+            floor.pieces.clone(),
+        );
+        println!("{karel_collide:?}");
+        karel.move_self(karel.get_signed_deltas(&player));
+        move_with_speed(&mut karel.body, &karel_collide);
 
-        //fix stuck in ground // TODO: make it stop before going in ground
-        player.body.is_on_floor = collide.down <= 0.6;
-        if collide.down < -0.5 {
-            player.body.speed.y = 0.0;
-            player.body.position.y += collide.down;
-        }
-
-        //gravity
-        if !player.body.is_on_floor {
-            player.body.speed.y += gravity;
-        }
+        apply_gravity(&mut player.body, &collide, gravity);
+        apply_gravity(&mut karel.body, &karel_collide, gravity);
 
         move_with_speed(&mut player.body, &collide);
         move_cam(&collide, &player.body, &mut cam_x);
@@ -139,20 +138,6 @@ async fn main() {
 
         //floor
         levels::draw_floor(&floor, cam_x);
-
-        //enemy karel
-        karel.draw(cam_x);
-        let karel_collide = detect_floor(
-            &Vec2::new(karel.body.position.x - cam_x, karel.body.position.y),
-            &cam_x,
-            floor.pieces.clone(),
-        );
-        karel.move_self(karel.get_signed_deltas(&player));
-        move_with_speed(&mut karel.body, &karel_collide);
-
-        if karel_collide.down >= 0.6 {
-            karel.body.position.y += 5.0;
-        }
 
         //debug
         draw_text(&time::get_fps().to_string(), 250.0, 20.0, 20.0, WHITE);
