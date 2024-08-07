@@ -6,6 +6,8 @@ use crate::levels::*;
 use crate::movement::*;
 use crate::settings::*;
 
+use ai::do_action;
+use ai::TimedCallback;
 use bullet::Bullet;
 use enemy::Enemy;
 use entities::player::Player;
@@ -40,6 +42,7 @@ async fn main() {
     );
     let mut player = Player::new(String::from("you"));
     let mut player_touching: Vec<String> = vec![];
+    let timers: Vec<TimedCallback> = Vec::new();
 
     loop {
         clear_background(BLACK);
@@ -133,6 +136,13 @@ async fn main() {
                 bullet = None;
             } else if helpers::is_offscreen(&active_bullet.body.position, &cam_x) {
                 bullet = None;
+            }
+        }
+
+        for mut timer in timers {
+            timer.frames -= 1;
+            if timer.frames == 0 {
+                do_action(timer.actor, timer.action)
             }
         }
 
