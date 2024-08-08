@@ -1,4 +1,4 @@
-use super::{draw_with_health, Action, Body, Collidable, Damageable, Life};
+use super::{draw_with_health, Body, Collidable, Damageable, Life};
 use crate::ai::{decide_action, do_action};
 use macroquad::math::Vec2;
 

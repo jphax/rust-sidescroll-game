@@ -1,7 +1,13 @@
-use macroquad::{math::Vec2, time::get_time};
+use macroquad::math::Vec2;
 
-use crate::{Action, Body, Enemy};
+use crate::{Body, Enemy};
 
+#[derive(Clone)]
+pub enum Action {
+    Left,
+    Right,
+    Jump,
+}
 pub fn do_action(enemy: &mut Enemy, action: Action) {
     let body: &mut Body = &mut enemy.body;
     match action {
@@ -21,14 +27,14 @@ pub fn do_action(enemy: &mut Enemy, action: Action) {
     }
 }
 
-pub fn do_action_after_waiting(
-    enemy: &mut Enemy,
+pub fn do_action_after_waiting<'a>(
+    enemy: &'a mut Enemy,
     action: Action,
-    wait_frames: i32,
-    timers: &mut Vec<TimedCallback>,
+    frames: i32,
+    timers: &'a mut Vec<TimedCallback<'a>>,
 ) {
     timers.push(TimedCallback {
-        frames: 69,
+        frames,
         action,
         actor: enemy,
     });

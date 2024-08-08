@@ -42,7 +42,7 @@ async fn main() {
     );
     let mut player = Player::new(String::from("you"));
     let mut player_touching: Vec<String> = vec![];
-    let timers: Vec<TimedCallback> = Vec::new();
+    let mut timers: Vec<TimedCallback> = Vec::new();
 
     loop {
         clear_background(BLACK);
@@ -139,10 +139,10 @@ async fn main() {
             }
         }
 
-        for mut timer in timers {
+        for timer in &mut timers {
             timer.frames -= 1;
             if timer.frames == 0 {
-                do_action(timer.actor, timer.action)
+                do_action(timer.actor, timer.action.clone())
             }
         }
 

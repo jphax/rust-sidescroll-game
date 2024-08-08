@@ -48,12 +48,6 @@ impl Life {
     }
 }
 
-pub enum Action {
-    Left,
-    Right,
-    Jump,
-}
-
 pub trait Collidable {
     fn get_body(&self) -> &Body;
 
