@@ -7,6 +7,7 @@ use crate::movement::*;
 use crate::settings::*;
 
 use ai::do_action;
+use ai::do_action_after_waiting;
 use ai::TimedCallback;
 use bullet::Bullet;
 use enemy::Enemy;
@@ -33,13 +34,13 @@ async fn main() {
     } = Config::default();
 
     let mut bullet: Option<Bullet> = None;
-    let mut karel = Enemy::create(
+    let mut enemies: Vec<Enemy> = vec![Enemy::create(
         Vec2::new(350.0, screen_height() - 300.0),
         5.0,
         (5.0, 25.0),
         String::from("Karel"),
         1.0,
-    );
+    )];
     let mut player = Player::new(String::from("you"));
     let mut player_touching: Vec<String> = vec![];
     let mut timers: Vec<TimedCallback> = Vec::new();
@@ -71,13 +72,14 @@ async fn main() {
             air_friction = 0.5;
             gravity = 1.01;
             cam_x = 0.1;
-            karel = Enemy::create(
+            let mut enemies: Vec<Enemy> = vec![Enemy::create(
                 Vec2::new(350.0, screen_height() - 300.0),
                 5.0,
                 (5.0, 25.0),
                 String::from("Karel"),
                 1.0,
-            );
+            )];
+
             player = Player::new(String::from("you"));
         }
 
@@ -85,17 +87,48 @@ async fn main() {
         println!("{collide:?}");
 
         //enemy karel
-        karel.draw(cam_x);
-        let karel_collide = detect_floor(
-            &Vec2::new(karel.body.position.x, karel.body.position.y),
-            &floor.pieces,
-        );
-        println!("{karel_collide:?}");
-        karel.move_self(karel.get_signed_deltas(&player));
-        move_with_speed(&mut karel.body, &karel_collide);
+        for enemy in enemies.iter_mut() {
+            enemy.draw(cam_x);
+            let enemy_collide = detect_floor(
+                &Vec2::new(enemy.body.position.x, enemy.body.position.y),
+                &floor.pieces,
+            );
+            println!("{enemy_collide:?}");
+            enemy.move_self(enemy.get_signed_deltas(&player));
+            move_with_speed(&mut enemy.body, &enemy_collide);
 
+            apply_gravity(&mut enemy.body, &enemy_collide, gravity);
+            apply_friction(
+                &mut enemy.body.speed,
+                air_friction,
+                friction,
+                enemy.body.is_on_floor,
+            );
+            //get hit
+            if player.detect_collision(enemy) {
+                if !player_touching.contains(&enemy.name) {
+                    if enemy.is_alive() {
+                        player.take_damage(enemy.attack_power);
+                    }
+                    player_touching.push(enemy.name.clone());
+                }
+            } else if let Some(index) = player_touching.iter().position(|x| x == &enemy.name) {
+                player_touching.remove(index);
+            }
+
+            //bullet
+            if let Some(active_bullet) = &mut bullet {
+                active_bullet.draw(cam_x);
+                active_bullet.advance(25.0);
+                if active_bullet.detect_collision(enemy) {
+                    enemy.take_damage(active_bullet.damage);
+                    bullet = None;
+                } else if helpers::is_offscreen(&active_bullet.body.position, &cam_x) {
+                    bullet = None;
+                }
+            }
+        }
         apply_gravity(&mut player.body, &collide, gravity);
-        apply_gravity(&mut karel.body, &karel_collide, gravity);
 
         move_with_speed(&mut player.body, &collide);
         move_cam(&collide, &player.body, &mut cam_x);
@@ -106,43 +139,20 @@ async fn main() {
             friction,
             player.body.is_on_floor,
         );
-        apply_friction(
-            &mut karel.body.speed,
-            air_friction,
-            friction,
-            karel.body.is_on_floor,
-        );
-
         player.draw(cam_x);
 
-        //get hit
-        if player.detect_collision(&karel) {
-            if !player_touching.contains(&karel.name) {
-                if karel.is_alive() {
-                    player.take_damage(karel.attack_power);
-                }
-                player_touching.push(karel.name.clone());
-            }
-        } else if let Some(index) = player_touching.iter().position(|x| x == &karel.name) {
-            player_touching.remove(index);
-        }
-
-        //bullet
-        if let Some(active_bullet) = &mut bullet {
-            active_bullet.draw(cam_x);
-            active_bullet.advance(25.0);
-            if active_bullet.detect_collision(&mut karel) {
-                karel.take_damage(active_bullet.damage);
-                bullet = None;
-            } else if helpers::is_offscreen(&active_bullet.body.position, &cam_x) {
-                bullet = None;
-            }
-        }
+        timers.push(do_action_after_waiting(
+            "karel".into(),
+            ai::Action::Jump,
+            200,
+        ));
 
         for timer in &mut timers {
             timer.frames -= 1;
             if timer.frames == 0 {
-                do_action(timer.actor, timer.action.clone())
+                if let Some(enemy_number) = enemies.iter().position(|x| x.name == timer.actor) {
+                    do_action(&mut enemies[enemy_number], timer.action.clone())
+                }
             }
         }
 
