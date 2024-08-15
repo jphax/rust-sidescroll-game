@@ -50,6 +50,7 @@ impl Life {
 
 pub trait Collidable {
     fn get_body(&self) -> &Body;
+    fn get_mut_body(&mut self) -> &mut Body;
 
     fn detect_collision(&self, other: &impl Collidable) -> bool {
         let dxdy = self.get_deltas(other);
@@ -86,6 +87,15 @@ pub trait Collidable {
 
         // println!("x: {}, y: {}", dx, dy);
         Vec2::new(dx, dy)
+    }
+
+    fn push_away(&self, other: &mut impl Collidable) {
+        let dxdy = self.get_signed_deltas(other);
+        if dxdy.x < 0.0 && dxdy.x > -5.0 {
+            other.get_mut_body().position.x += 5.0;
+        } else if dxdy.x > 0.0 && dxdy.x < 5.0 {
+            other.get_mut_body().position.x -= 5.0;
+        }
     }
 }
 

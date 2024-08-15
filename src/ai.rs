@@ -1,15 +1,19 @@
 use macroquad::math::Vec2;
 
-use crate::{Body, Enemy};
+use crate::{bullet::Bullet, Body, Damageable, Enemy};
 
 #[derive(Clone)]
 pub enum Action {
     Left,
     Right,
     Jump,
+    Shoot,
     Nothing,
 }
-pub fn do_action(enemy: &mut Enemy, action: Action) {
+pub fn do_action(enemy: &mut Enemy, action: Action, bullets: &mut Vec<Option<Bullet>>) {
+    if !enemy.is_alive() {
+        return;
+    };
     let body: &mut Body = &mut enemy.body;
     match action {
         Action::Left => {
@@ -22,8 +26,11 @@ pub fn do_action(enemy: &mut Enemy, action: Action) {
         }
         Action::Jump => {
             if body.is_on_floor {
-                body.speed.y = -20.0
+                body.speed.y = -10.0
             }
+        }
+        Action::Shoot => {
+            enemy.shoot(bullets);
         }
         Action::Nothing => (),
     }
@@ -43,11 +50,13 @@ pub fn do_action_after_waiting(
 }
 
 pub fn decide_action(dxdy_player: Vec2) -> Action {
-    if dxdy_player.x > 20.0 && dxdy_player.y < 10.0 {
+    if (dxdy_player.x > 50.0 || dxdy_player.y > -50.0) && dxdy_player.y < 5.0 {
+        Action::Shoot
+    } else if dxdy_player.x > 50.0 && dxdy_player.y < 50.0 {
         Action::Left
     } else if dxdy_player.x < -20.0 && dxdy_player.y < 10.0 {
         Action::Right
-    } else if dxdy_player.y > 10.0 && dxdy_player.y < 200.0 {
+    } else if dxdy_player.y > 10.0 && dxdy_player.y < 150.0 {
         Action::Jump
     } else {
         Action::Nothing

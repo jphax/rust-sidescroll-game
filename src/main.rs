@@ -33,14 +33,26 @@ async fn main() {
         mut cam_x,
     } = Config::default();
 
-    let mut bullet: Option<Bullet> = None;
-    let mut enemies: Vec<Enemy> = vec![Enemy::create(
-        Vec2::new(350.0, screen_height() - 300.0),
-        5.0,
-        (5.0, 25.0),
-        String::from("Karel"),
-        1.0,
-    )];
+    let mut bullets: Vec<Option<Bullet>> = vec![];
+    let mut enemy_bullets: Vec<Option<Bullet>> = vec![];
+    let mut enemies: Vec<Enemy> = vec![
+        Enemy::create(
+            Vec2::new(350.0, screen_height() - 300.0),
+            5.0,
+            (5.0, 25.0),
+            String::from("Karel"),
+            1.0,
+            8.0,
+        ),
+        Enemy::create(
+            Vec2::new(750.0, screen_height() - 300.0),
+            5.0,
+            (5.0, 25.0),
+            String::from("Bart"),
+            1.0,
+            10.0,
+        ),
+    ];
     let mut player = Player::new(String::from("you"));
     let mut player_touching: Vec<String> = vec![];
     let mut timers: Vec<TimedCallback> = Vec::new();
@@ -52,12 +64,12 @@ async fn main() {
             if !player.body.ducked {
                 pos.y -= 20.0;
             }
-            bullet = Some(Bullet::create(
+            bullets.push(Some(Bullet::create(
                 pos,
                 1.0,
                 player.body.facing_right,
                 (5.0, 5.0),
-            ));
+            )));
         }
 
         if player.is_alive() {
@@ -72,12 +84,13 @@ async fn main() {
             air_friction = 0.5;
             gravity = 1.01;
             cam_x = 0.1;
-            let mut enemies: Vec<Enemy> = vec![Enemy::create(
+            enemies = vec![Enemy::create(
                 Vec2::new(350.0, screen_height() - 300.0),
                 5.0,
                 (5.0, 25.0),
                 String::from("Karel"),
                 1.0,
+                10.0,
             )];
 
             player = Player::new(String::from("you"));
@@ -93,10 +106,10 @@ async fn main() {
                 &Vec2::new(enemy.body.position.x, enemy.body.position.y),
                 &floor.pieces,
             );
-            println!("{enemy_collide:?}");
-            enemy.move_self(enemy.get_signed_deltas(&player));
-            move_with_speed(&mut enemy.body, &enemy_collide);
 
+            enemy.move_self(enemy.get_signed_deltas(&player), &mut enemy_bullets);
+
+            move_with_speed(&mut enemy.body, &enemy_collide);
             apply_gravity(&mut enemy.body, &enemy_collide, gravity);
             apply_friction(
                 &mut enemy.body.speed,
@@ -117,14 +130,28 @@ async fn main() {
             }
 
             //bullet
-            if let Some(active_bullet) = &mut bullet {
+            for bullet in bullets.iter_mut() {
+                if let Some(active_bullet) = bullet {
+                    active_bullet.draw(cam_x);
+                    active_bullet.advance(25.0);
+                    if active_bullet.detect_collision(enemy) {
+                        enemy.take_damage(active_bullet.damage);
+                        *bullet = None;
+                    } else if helpers::is_offscreen(&active_bullet.body.position, &cam_x) {
+                        *bullet = None;
+                    }
+                }
+            }
+        }
+        for bullet in enemy_bullets.iter_mut() {
+            if let Some(active_bullet) = bullet {
                 active_bullet.draw(cam_x);
                 active_bullet.advance(25.0);
-                if active_bullet.detect_collision(enemy) {
-                    enemy.take_damage(active_bullet.damage);
-                    bullet = None;
+                if active_bullet.detect_collision(&player) {
+                    player.take_damage(active_bullet.damage);
+                    *bullet = None;
                 } else if helpers::is_offscreen(&active_bullet.body.position, &cam_x) {
-                    bullet = None;
+                    *bullet = None;
                 }
             }
         }
@@ -151,7 +178,11 @@ async fn main() {
             timer.frames -= 1;
             if timer.frames == 0 {
                 if let Some(enemy_number) = enemies.iter().position(|x| x.name == timer.actor) {
-                    do_action(&mut enemies[enemy_number], timer.action.clone())
+                    do_action(
+                        &mut enemies[enemy_number],
+                        timer.action.clone(),
+                        &mut enemy_bullets,
+                    )
                 }
             }
         }

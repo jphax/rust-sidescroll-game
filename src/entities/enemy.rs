@@ -1,4 +1,4 @@
-use super::{draw_with_health, Body, Collidable, Damageable, Life};
+use super::{bullet::Bullet, draw_with_health, Body, Collidable, Damageable, Life};
 use crate::ai::{decide_action, do_action};
 use macroquad::math::Vec2;
 
@@ -15,12 +15,22 @@ impl Enemy {
         draw_with_health(&self.body, cam_x, &self.life);
     }
 
+    pub fn shoot(&self, bullets: &mut Vec<Option<Bullet>>) {
+        bullets.push(Some(Bullet::create(
+            self.body.position.clone(),
+            1.0,
+            self.body.facing_right,
+            (5.0, 5.0),
+        )));
+    }
+
     pub fn create(
         position: Vec2,
         health: f32,
         shape: (f32, f32),
         name: String,
         attack_power: f32,
+        top_speed: f32,
     ) -> Enemy {
         Enemy {
             name,
@@ -29,18 +39,21 @@ impl Enemy {
                 max_health: health,
             },
             attack_power,
-            body: Body::new(position, shape, 8.0),
+            body: Body::new(position, shape, top_speed),
         }
     }
 
-    pub fn move_self(&mut self, dxdy: Vec2) {
-        do_action(self, decide_action(dxdy))
+    pub fn move_self(&mut self, dxdy: Vec2, bullets: &mut Vec<Option<Bullet>>) {
+        do_action(self, decide_action(dxdy), bullets)
     }
 }
 
 impl Collidable for Enemy {
     fn get_body(&self) -> &Body {
         &self.body
+    }
+    fn get_mut_body(&mut self) -> &mut Body {
+        &mut self.body
     }
 }
 

@@ -50,4 +50,7 @@ impl Collidable for Player {
     fn get_body(&self) -> &Body {
         &self.body
     }
+    fn get_mut_body(&mut self) -> &mut Body {
+        &mut self.body
+    }
 }
