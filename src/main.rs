@@ -193,8 +193,6 @@ async fn main() {
         //debug
         draw_text(&time::get_fps().to_string(), 250.0, 20.0, 20.0, WHITE);
 
-        // println!("{karel_collide:?}");
-
         next_frame().await;
         std::thread::sleep(Duration::from_millis(10));
     }

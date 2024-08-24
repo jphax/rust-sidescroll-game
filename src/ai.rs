@@ -1,4 +1,5 @@
 use macroquad::math::Vec2;
+use rand::{self, thread_rng, Rng};
 
 use crate::{bullet::Bullet, Body, Damageable, Enemy};
 
@@ -26,11 +27,14 @@ pub fn do_action(enemy: &mut Enemy, action: Action, bullets: &mut Vec<Option<Bul
         }
         Action::Jump => {
             if body.is_on_floor {
-                body.speed.y = -10.0
+                body.speed.y = -20.0
             }
         }
         Action::Shoot => {
-            enemy.shoot(bullets);
+            let mut rng = thread_rng();
+            if rng.gen_range(1..70) == 1 {
+                enemy.shoot(bullets);
+            }
         }
         Action::Nothing => (),
     }
