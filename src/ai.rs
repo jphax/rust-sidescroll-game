@@ -18,11 +18,11 @@ pub fn do_action(enemy: &mut Enemy, action: Action, bullets: &mut Vec<Option<Bul
     let body: &mut Body = &mut enemy.body;
     match action {
         Action::Left => {
-            body.speed.x += 2.0;
+            body.speed.x -= 2.0;
             body.facing_right = false;
         }
         Action::Right => {
-            body.speed.x -= 2.0;
+            body.speed.x += 2.0;
             body.facing_right = true;
         }
         Action::Jump => {
@@ -53,17 +53,30 @@ pub fn do_action_after_waiting(
     }
 }
 
-pub fn decide_action(dxdy_player: Vec2) -> Action {
-    if (dxdy_player.x > 50.0 || dxdy_player.y > -50.0) && dxdy_player.y < 5.0 {
-        Action::Shoot
-    } else if dxdy_player.x > 50.0 && dxdy_player.y < 50.0 {
-        Action::Left
-    } else if dxdy_player.x < -20.0 && dxdy_player.y < 10.0 {
+pub fn facing_player(dxdy_player: Vec2, facing_right: bool) -> bool {
+    (dxdy_player.x > 0.0 && facing_right) || (dxdy_player.x < 0.0 && !facing_right)
+}
+
+pub fn decide_action(dxdy_player: Vec2, facing_right: bool) -> Action {
+    if !facing_player(dxdy_player, facing_right) {
+        match facing_right {
+            false => Action::Right,
+            true => Action::Left,
+        }
+    } else if dxdy_player.x.abs() < 25.0 {
+        if dxdy_player.x > 0.0 {
+            Action::Left
+        } else {
+            Action::Right
+        }
+    } else if dxdy_player.x > 25.0 {
         Action::Right
-    } else if dxdy_player.y > 10.0 && dxdy_player.y < 150.0 {
+    } else if dxdy_player.x < -25.0 {
+        Action::Left
+    } else if dxdy_player.y > 5.0 {
         Action::Jump
     } else {
-        Action::Nothing
+        Action::Shoot
     }
 }
 

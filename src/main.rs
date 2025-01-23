@@ -5,6 +5,7 @@ use crate::entities::*;
 use crate::levels::*;
 use crate::movement::*;
 use crate::settings::*;
+use crate::system::components::World;
 
 use ai::do_action;
 use ai::do_action_after_waiting;
@@ -21,6 +22,7 @@ mod helpers;
 mod levels;
 mod movement;
 mod settings;
+mod system;
 
 #[macroquad::main("Sidescroll")]
 async fn main() {
@@ -97,7 +99,7 @@ async fn main() {
         }
 
         let collide = detect_floor(&player.body.position, &floor.pieces);
-        println!("{collide:?}");
+        // println!("{collide:?}");
 
         //enemy karel
         for enemy in enemies.iter_mut() {

@@ -16,8 +16,10 @@ impl Enemy {
     }
 
     pub fn shoot(&self, bullets: &mut Vec<Option<Bullet>>) {
+        let mut pos = self.body.position.clone();
+        pos.y -= 10.0;
         bullets.push(Some(Bullet::create(
-            self.body.position.clone(),
+            pos,
             1.0,
             self.body.facing_right,
             (5.0, 5.0),
@@ -44,7 +46,7 @@ impl Enemy {
     }
 
     pub fn move_self(&mut self, dxdy: Vec2, bullets: &mut Vec<Option<Bullet>>) {
-        do_action(self, decide_action(dxdy), bullets)
+        do_action(self, decide_action(dxdy, self.body.facing_right), bullets)
     }
 }
 
