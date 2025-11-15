@@ -8,3 +8,10 @@ edition = "2021"
 [dependencies]
 macroquad = "~0.4.8"
 rand = "0.8.5"
+component-derive = { path = "component-derive" }
+
+[workspace]
+members = [
+    ".",
+    "component-derive"
+]

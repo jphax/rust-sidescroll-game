@@ -5,7 +5,6 @@ use crate::entities::*;
 use crate::levels::*;
 use crate::movement::*;
 use crate::settings::*;
-use crate::system::components::World;
 
 use ai::do_action;
 use ai::do_action_after_waiting;
